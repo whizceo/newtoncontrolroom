@@ -139,11 +139,12 @@ const TEAM = (() => {
       if (f.opened_at) s.opened++; if (f.replied_at) s.replies++; if (f.booked_at) s.booked++ }
     for (const e of EV) if (e.kind === 'sent' && S[e.agent]) { const s = S[e.agent]; s.sent++; const d = Math.floor((Date.now() - new Date(e.at)) / 864e5); if (d < 30) s.days[29 - d]++ }
     A.forEach(a => S[a.id].score = fast(a) ? speed(a.id).in3 : score(S[a.id]));
+    // FLASH only answers a reply in its first 15 minutes, so older ones are never on his desk (they stay in Pipeline / Overview)
     // who is on each desk right now — straight from the CRM, whatever the agent's switch says
     const deals = dl.data.filter(d => d.contacts && !(d.contacts.tags || []).includes('not_interested')), at = st => deals.filter(d => st.includes(d.stage));
     const EARLY = ['Interested', 'Discovery Call Held', 'Seller Qualified'], cut = Date.now() - 3 * 864e5;
     DESK = {
-      flash: wt.data.map(c => ({c, w: 'waiting ' + ago(c.last_inbound_at)})),
+      flash: wt.data.filter(c => Date.now() - new Date(c.last_inbound_at) < 15 * 60e3).map(c => ({c, w: 'waiting ' + ago(c.last_inbound_at)})),
       reva: at(EARLY).filter(d => { const o = d.contacts.last_outbound_at, i = d.contacts.last_inbound_at; return o && new Date(o) < cut && (!i || new Date(o) > new Date(i)) })
         .map(d => ({c: d.contacts, w: 'quiet ' + ago(d.contacts.last_outbound_at)})),
       nadia: nu.data.map(c => ({c, w: 'not now'})),
