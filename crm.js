@@ -148,6 +148,8 @@ const CRM = (() => {
     if (!CRM_CFG.url || !CRM_CFG.anon) { v.innerHTML = empty('CRM not connected yet'); return false }
     if (!sb) sb = window.supabase.createClient(CRM_CFG.url, CRM_CFG.anon);
     let {data: {session}} = await sb.auth.getSession();
+    const mine = location.search.includes('evolv');   // our own view: sign in once as info@ instead of the shared login
+    if (mine && session?.user?.email !== 'info@evolv.one') { login(v); return false }
     if (!session && typeof D !== 'undefined' && D && D.crm_login) {
       const {data, error} = await sb.auth.signInWithPassword(D.crm_login);  // the site password already let him in
       if (!error) session = data.session;

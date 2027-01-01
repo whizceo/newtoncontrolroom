@@ -16,7 +16,7 @@ const TEAM = (() => {
     ray:   {shirt: 0x8e8882, under: 0x1c1a19, pants: 0x2b2725, shoe: 0xe42b0c, hair: 0x3a2a20, glasses: true},
   };
   const TARGET = {reply: .10, book: .03};   // score = 50% reply rate vs 10% + 50% calls booked vs 3% of emails
-  let sb = null, A = [], S = {}, DESK = {}, sel = null, three = null;
+  let sb = null, A = [], S = {}, DESK = {}, EV = [], evolv = false, sel = null, three = null;
 
   const css = `
 #team{display:grid;gap:14px}
@@ -100,28 +100,45 @@ const TEAM = (() => {
     return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/>
       <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--sig)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${L * f} ${L}" opacity="${f ? 1 : 0}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
       <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" fill="var(--ink)" font-family="Inter,sans-serif" font-size="${size / 4}" font-weight="500">${v == null ? '—' : v}</text></svg>` };
+  // speed: for agents that answer owners (FLASH). Goal: answered within 3 minutes of the owner writing.
+  const GOAL = 180, mmss = s => s == null ? '—' : s < 60 ? Math.round(s) + 's' : s < 5400 ? Math.floor(s / 60) + 'm ' + String(Math.round(s % 60)).padStart(2, '0') + 's' : Math.round(s / 3600) + 'h';
+  const fast = a => a.id === 'flash';
+  const speed = id => { const e = EV.filter(x => x.agent === id && x.kind === 'sent' && x.secs != null).sort((x, y) => x.at.localeCompare(y.at)), v = e.map(x => x.secs);
+    return {e, n: v.length, avg: v.length ? v.reduce((t, x) => t + x, 0) / v.length : null, best: v.length ? Math.min(...v) : null, slow: v.length ? Math.max(...v) : null, in3: v.length ? Math.round(100 * v.filter(x => x <= GOAL).length / v.length) : null} };
+  const problems = id => EV.filter(x => x.agent === id && x.kind !== 'sent').sort((x, y) => y.at.localeCompare(x.at));
+  const day = iso => new Date(iso).toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+  const speedChart = e => { const r = e.slice(-20), top = Math.max(240, Math.min(900, ...[Math.max(0, ...r.map(x => x.secs))])), y = v => 96 - 84 * Math.min(v, top) / top, w = 252 / Math.max(8, r.length);
+    return `<svg viewBox="0 0 300 116" width="100%" role="img" aria-label="Seconds from the owner's message to the answer, last ${r.length} answers">
+      <line x1="40" x2="296" y1="96" y2="96" stroke="rgba(255,255,255,.14)"/><line x1="40" x2="296" y1="${y(GOAL)}" y2="${y(GOAL)}" stroke="var(--mute)" stroke-dasharray="3 4"/>
+      <text x="34" y="${y(GOAL) + 3}" text-anchor="end" fill="var(--mute)" font-size="9">3 min</text><text x="34" y="99" text-anchor="end" fill="var(--mute)" font-size="9">0</text>
+      ${r.map((x, i) => `<rect x="${44 + i * w}" y="${y(x.secs)}" width="${Math.min(22, w - 3)}" height="${Math.max(2, 96 - y(x.secs))}" rx="2" fill="${x.secs <= GOAL ? 'var(--amber)' : 'var(--sig)'}"><title>${esc(x.who || '')} · ${mmss(x.secs)} · ${day(x.at)}</title></rect>`).join('')}
+      ${r.length ? `<text x="44" y="111" fill="var(--mute)" font-size="9">${day(r[0].at)}</text>${r.length > 7 ? `<text x="296" y="111" text-anchor="end" fill="var(--mute)" font-size="9">${day(r[r.length - 1].at)}</text>` : ''}` : ''}</svg>` };
   const status = a => a.active ? '<span class="tm-st on">Working</span>' : '<span class="tm-st">Trained · not switched on</span>';
 
   /* ---------- data ---------- */
   async function load() {
     const since14 = new Date(Date.now() - 14 * 864e5).toISOString(), c = 'id,full_name,first_name,last_name,email,company';
-    const [ag, fu, wt, dl, nu, ns] = await Promise.all([
+    const {data: {session}} = await sb.auth.getSession();
+    evolv = session?.user?.email === 'info@evolv.one';   // problems: the database returns them to this login only
+    const [ag, fu, wt, dl, nu, ns, ev] = await Promise.all([
       sb.from('agents').select('*').order('sort'),
       sb.from('followups').select('agent,status,step,due_at,sent_at,opened_at,replied_at,booked_at,contact_id').limit(10000),
       sb.from('v_waiting').select('id,full_name,first_name,email,company,last_inbound_at'),
       sb.from('deals').select(`stage,updated_at,contacts(${c},last_inbound_at,last_outbound_at,tags)`).eq('pipeline', 'seller').is('lost_reason', null),
       sb.from('contacts').select(c).contains('tags', ['nurture']).limit(500),
       sb.from('activities').select(`at,contacts(${c})`).eq('type', 'no_show').gte('at', since14),
+      sb.from('agent_events').select('agent,kind,who,at,secs,reason').order('at', {ascending: false}).limit(1000),
     ]);
-    const err = [ag, fu, wt, dl, nu, ns].find(r => r.error);
+    const err = [ag, fu, wt, dl, nu, ns, ev].find(r => r.error);
     if (err) throw new Error(err.error.message);
-    A = ag.data;
+    A = ag.data; EV = ev.data;
     S = Object.fromEntries(A.map(a => [a.id, {sent: 0, opened: 0, replies: 0, booked: 0, queued: 0, days: Array(30).fill(0)}]));
     for (const f of fu.data) { const s = S[f.agent]; if (!s) continue;
       if (f.status === 'queued' || f.status === 'approved') s.queued++;
       if (f.sent_at) { s.sent++; const d = Math.floor((Date.now() - new Date(f.sent_at)) / 864e5); if (d < 30) s.days[29 - d]++ }
       if (f.opened_at) s.opened++; if (f.replied_at) s.replies++; if (f.booked_at) s.booked++ }
-    A.forEach(a => S[a.id].score = score(S[a.id]));
+    for (const e of EV) if (e.kind === 'sent' && S[e.agent]) { const s = S[e.agent]; s.sent++; const d = Math.floor((Date.now() - new Date(e.at)) / 864e5); if (d < 30) s.days[29 - d]++ }
+    A.forEach(a => S[a.id].score = fast(a) ? speed(a.id).in3 : score(S[a.id]));
     // who is on each desk right now — straight from the CRM, whatever the agent's switch says
     const deals = dl.data.filter(d => d.contacts && !(d.contacts.tags || []).includes('not_interested')), at = st => deals.filter(d => st.includes(d.stage));
     const EARLY = ['Interested', 'Discovery Call Held', 'Seller Qualified'], cut = Date.now() - 3 * 864e5;
@@ -149,8 +166,8 @@ const TEAM = (() => {
     sb = client; sel = null;
     v.innerHTML = '<div class="hint">Loading the team…</div>';
     try { await load() } catch (e) { v.innerHTML = `<div class="err">Team failed to load · ${esc(e.message)}</div>`; return }
-    const tot = A.reduce((t, a) => { const s = S[a.id]; t.sent += s.sent; t.rep += s.replies; t.bk += s.booked; t.q += s.queued; return t }, {sent: 0, rep: 0, bk: 0, q: 0});
-    const on = A.filter(a => a.active).length, desk = new Set(Object.values(DESK).flat().map(x => x.c.id)).size, ts = score({sent: tot.sent, replies: tot.rep, booked: tot.bk});
+    const tot = A.reduce((t, a) => { const s = S[a.id]; t.sent += s.sent; t.rep += s.replies; t.bk += s.booked; t.q += s.queued; if (!fast(a)) t.fu += s.sent; return t }, {sent: 0, rep: 0, bk: 0, q: 0, fu: 0});
+    const on = A.filter(a => a.active).length, desk = new Set(Object.values(DESK).flat().map(x => x.c.id)).size, ts = score({sent: tot.fu, replies: tot.rep, booked: tot.bk});
     const rank = [...A].sort((a, b) => (S[b.id].score ?? -1) - (S[a.id].score ?? -1) || S[b.id].sent - S[a.id].sent || a.sort - b.sort);
     v.innerHTML = `<style>${css}</style><div id="team">
       <div class="stage" id="t-stage"><canvas id="t-cv"></canvas><div id="t-tags"></div>
@@ -159,7 +176,7 @@ const TEAM = (() => {
         <aside class="det" id="t-det"></aside></div>
       <div class="ov">
         ${[['Team', A.length, 'follow-up staff'], ['Working', on + ' / ' + A.length, on ? 'switched on' : 'ready, waiting for go-live'], ['On their desks', desk, 'owners they would handle now'],
-          ['Emails sent', n(tot.sent), tot.q ? n(tot.q) + ' waiting for approval' : 'all time'], ['Replies', n(tot.rep), pct(tot.rep, tot.sent) + ' reply rate'],
+          ['Emails sent', n(tot.sent), tot.q ? n(tot.q) + ' waiting for approval' : 'all time'], ['Replies', n(tot.rep), pct(tot.rep, tot.fu) + ' reply rate'],
           ['Calls booked', n(tot.bk), ts == null ? 'team score starts with the first email' : 'team score ' + ts + ' / 100']]
           .map(([k, b, p], i) => `<section class="glass${i === 5 ? ' kpi accent' : ''}" style="min-height:0"><i>${k}</i><b>${b}</b><p>${p}</p></section>`).join('')}
       </div>
@@ -167,17 +184,27 @@ const TEAM = (() => {
         return `<section class="glass card" data-a="${a.id}"><div class="ct"><div class="av" style="background:${hex(L.shirt || 0xe42b0c)}">${esc(a.name[0])}</div>
           <div><h4>${esc(a.name)}</h4><div class="rl">${esc(a.role)}</div></div><div style="margin-left:auto">${ring(s.score, 40)}</div></div>
           <div class="now">${esc(nowLine(a))}</div>
-          <div class="mx"><div><b>${n(s.sent)}</b><i>Sent</i></div><div><b>${n(s.replies)}</b><i>Replies</i></div><div><b>${n(s.booked)}</b><i>Calls</i></div><div><b>${(DESK[a.id] || []).length}</b><i>Desk</i></div></div>
+          ${fast(a) ? (q => `<div class="mx"><div><b>${q.n}</b><i>Answered</i></div><div><b>${mmss(q.avg)}</b><i>Average</i></div><div><b>${q.in3 == null ? '—' : q.in3 + '%'}</b><i>In 3 min</i></div>${evolv ? `<div><b>${problems(a.id).length}</b><i>Problems</i></div>` : `<div><b>${(DESK[a.id] || []).length}</b><i>Desk</i></div>`}</div>`)(speed(a.id)) : `<div class="mx"><div><b>${n(s.sent)}</b><i>Sent</i></div><div><b>${n(s.replies)}</b><i>Replies</i></div><div><b>${n(s.booked)}</b><i>Calls</i></div><div><b>${(DESK[a.id] || []).length}</b><i>Desk</i></div></div>`}
           <div class="tm-bar"><span style="width:${s.score || 0}%"></span></div></section>` }).join('')}</div>
       <section class="glass panel" style="padding:16px 18px"><h3 style="font-weight:500;margin-bottom:4px">Performance ranking</h3>
-        <p class="tn" style="margin-bottom:12px">Score out of 100: half reply rate (goal 10%), half calls booked (goal 3% of emails). Starts with each person's first email.</p>
+        <p class="tn" style="margin-bottom:12px">Score out of 100: half reply rate (goal 10%), half calls booked (goal 3% of emails). Starts with each person's first email. FLASH is scored on speed: answers sent within 3 minutes.</p>
         <div style="overflow-x:auto"><table class="lb"><thead><tr><th>#</th><th>Person</th><th class="hm">On desk</th><th>Sent</th><th class="hm">Opened</th><th>Replies</th><th class="hm">Reply rate</th><th>Calls</th><th>Score</th></tr></thead>
         <tbody>${rank.map((a, i) => { const s = S[a.id];
           return `<tr data-a="${a.id}"><td>${s.score == null ? '—' : i + 1}</td><td><b>${esc(a.name)}</b> <span style="color:var(--mute)">· ${esc(a.role)}</span></td><td class="hm">${(DESK[a.id] || []).length}</td>
-            <td>${n(s.sent)}</td><td class="hm">${n(s.opened)}</td><td>${n(s.replies)}</td><td class="hm">${pct(s.replies, s.sent)}</td><td>${n(s.booked)}</td><td>${s.score ?? '—'}</td></tr>` }).join('')}</tbody></table></div></section>
+            <td>${n(s.sent)}</td><td class="hm">${n(s.opened)}</td><td>${fast(a) ? '—' : n(s.replies)}</td><td class="hm">${fast(a) ? '—' : pct(s.replies, s.sent)}</td><td>${fast(a) ? '—' : n(s.booked)}</td><td>${s.score ?? '—'}</td></tr>` }).join('')}</tbody></table></div></section>
     </div>`;
     v.querySelectorAll('[data-a]').forEach(e => e.onclick = () => { focus(e.dataset.a); document.getElementById('t-stage').scrollIntoView({behavior: 'smooth', block: 'start'}) });
     await world();
+  }
+
+  function speedBlock(a) {
+    const q = speed(a.id), p = problems(a.id), bad = p.filter(x => x.kind === 'problem'), held = p.length - bad.length;
+    return `<div class="k">How fast he answers</div>
+      <div class="tm-ring">${ring(q.in3)}<p>${q.n ? `${q.in3}% of answers went out within 3 minutes of the owner writing.` : 'Starts with his first answer.'}</p></div>
+      ${q.n ? speedChart(q.e) : ''}
+      <div class="kg" style="margin-top:12px"><div><b>${q.n}</b><i>Answered</i></div><div><b>${mmss(q.avg)}</b><i>Average</i></div><div><b>${mmss(q.best)}</b><i>Fastest</i></div>
+        <div><b>${mmss(q.slow)}</b><i>Slowest</i></div>${evolv ? `<div><b>${bad.length}</b><i>Problems</i></div><div><b>${held}</b><i>Left to us</i></div>` : ''}</div>
+      ${evolv ? `<div class="k">Problems · only Evolv sees this</div><div class="desk">${p.length ? p.slice(0, 10).map(x => `<div><span>${esc(x.who || 'Everyone')}<br><small style="color:var(--mute)">${esc(x.reason || '')}</small></span><em>${day(x.at)}</em></div>`).join('') : '<p class="none">None so far.</p>'}</div>` : ''}`;
   }
 
   function detail(a) {
@@ -188,11 +215,11 @@ const TEAM = (() => {
       <p class="job">${esc(a.job)}</p>
       <div class="k">How they work</div>
       <div class="flow"><span>Starts</span><div>${esc(a.trigger)}</div><span>Sends</span><div>${esc(a.cadence || '—')}</div><span>Stops</span><div>${esc(a.stops)}</div></div>
-      <div class="k">Performance</div>
+      ${fast(a) ? speedBlock(a) : `      <div class="k">Performance</div>
       <div class="tm-ring">${ring(s.score)}<p>${s.score == null ? (a.active ? 'Score appears after the first email.' : 'No emails yet: switched off. Score appears after the first email.') : `Reply rate ${pct(s.replies, s.sent)} (goal 10%) · calls booked ${pct(s.booked, s.sent)} of emails (goal 3%).`}</p></div>
       <div class="kg" style="margin-top:12px"><div><b>${n(s.sent)}</b><i>Sent</i></div><div><b>${pct(s.opened, s.sent)}</b><i>Opened</i></div><div><b>${n(s.replies)}</b><i>Replies</i></div>
         <div><b>${pct(s.replies, s.sent)}</b><i>Reply rate</i></div><div><b>${n(s.booked)}</b><i>Calls booked</i></div><div><b>${n(s.queued)}</b><i>To approve</i></div></div>
-      <div class="k">Emails sent · last 30 days</div>${spark}
+      <div class="k">Emails sent · last 30 days</div>${spark}`}
       <div class="k">On the desk now · ${d.length}</div>
       <div class="desk">${d.length ? d.slice(0, 12).map(x => `<div><span>${esc(cname(x.c))}</span><em>${esc(x.w)}</em></div>`).join('') + (d.length > 12 ? `<p class="none">+ ${d.length - 12} more</p>` : '')
         : `<p class="none">${a.id === 'ray' ? 'Starts with the phone line.' : 'Nobody right now.'}</p>`}</div>`;
