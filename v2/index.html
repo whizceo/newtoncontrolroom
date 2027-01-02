@@ -7,11 +7,11 @@
 <title>Newton Control Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='64%20-22%20360%20360'%3E%3Crect%20x='64'%20y='-22'%20width='360'%20height='360'%20rx='80'/%3E%3Cpath%20fill='white'%20d='M107%20157h65v65h-65zM316%2093h65v64h-65zM172%2086h14C232%2086%20258%20112%20273%20131C286%20148%20296%20157%20316%20157V229H300C255%20229%20230%20203%20214%20183C201%20166%20193%20157%20172%20157Z'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#060607;--ink:#f3efeb;--ink2:#cfc9c4;--mute:#8e8882;--dim:#55504c;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.14);
   --sig:#e42b0c;--amber:#ff8a3d;--gold:#ffc38a;--ok:#5fd39a;--err:#ff5a4f;--side:252px;
-  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--sans:'Inter',system-ui,-apple-system,sans-serif}
+  --mono:'Newton Text',system-ui,sans-serif;--sans:'Newton Text',system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -295,18 +295,19 @@ svg text.big{font-family:var(--sans);font-weight:300;fill:#fff}
 .gate.shake form{animation:sh .35s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
-<link rel="stylesheet" href="skin.css?v=3">
+<link rel="stylesheet" href="skin.css?v=20270102i">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>let TICKET = null; { const m = location.hash.match(/^#([a-z]*)&k=([\w-]+)$/); if (m) { TICKET = m[2]; history.replaceState(null, '', location.pathname + location.search + '#' + m[1]) } }</script>
-<script src="crm.js?v=20270102g"></script>
+<script src="lots.js?v=20270102i"></script>
+<script src="crm.js?v=20270102i"></script>
 <script src="mascots.js?v=1"></script>
-<script src="team.js?v=20270102g"></script>
+<script src="team.js?v=20270102i"></script>
 </head>
 <body class="locked">
 <div class="gate" id="gate"><form id="gf" autocomplete="on" onsubmit="return false">
-  <div class="k">Newton Control Room</div>
+  <div class="k"><svg class="logo-n" viewBox="107 86 274 143" role="img" aria-label="Newton Control Room"><path fill="#fff" d="M107 157h65v65h-65zM316 93h65v64h-65zM172 86h14C232 86 258 112 273 131C286 148 296 157 316 157V229H300C255 229 230 203 214 183C201 166 193 157 172 157Z"/></svg></div>
   <h1>Enter password</h1>
   <input type="password" id="gp" autocomplete="current-password" autofocus aria-label="Password">
   <button type="submit">Open dashboard</button>
@@ -315,7 +316,7 @@ svg text.big{font-family:var(--sans);font-weight:300;fill:#fff}
 <canvas id="glass" aria-hidden="true"></canvas>
 <div class="app">
   <aside class="side">
-    <div class="brand"><div class="mark">N</div><div><div class="bn">Newton</div><div class="bs">Control room</div></div></div>
+    <div class="brand"><svg class="logo-n" viewBox="107 86 274 143" role="img" aria-label="Newton Control Room"><path fill="#fff" d="M107 157h65v65h-65zM316 93h65v64h-65zM172 86h14C232 86 258 112 273 131C286 148 296 157 316 157V229H300C255 229 230 203 214 183C201 166 193 157 172 157Z"/></svg></div>
     <nav class="nav" id="nav"></nav>
   </aside>
   <main class="main" id="main">
@@ -402,6 +403,9 @@ const lastSync = k => API.includes(k) ? (D[k] || {}).synced_at ? ago(D[k].synced
 /* ---------- building blocks ---------- */
 const kpi = (label, val, sub, o = {}) => `<div class="glass kpi tilt ${o.accent ? 'accent' : ''}"><div class="kl">${label}</div><div class="kv">${val}</div><div class="ks">${sub || ''}</div>${o.id ? `<div class="spark" id="${o.id}"></div>` : ''}</div>`;
 const panel = o => `<section class="glass panel s${o.span || 12} ${o.cls || ''}"><header class="ph"><div><h3>${o.title}</h3>${o.sub ? `<p>${o.sub}</p>` : ''}</div>${o.src ? srcChip(o.src) : ''}</header>${o.body}</section>`;
+/* hero: the big card of a page. Title on top, the visual in the middle, its key numbers on a strip along the bottom */
+const met = (label, val, sub, o = {}) => `<div class="met ${o.accent ? 'accent' : ''}"><div class="kv">${val}</div><div class="kl"><i></i>${label}</div><div class="ks">${sub || ''}</div>${o.id ? `<div class="spark" id="${o.id}"></div>` : '<hr>'}</div>`;
+const hero = o => `<section class="glass panel heroc s${o.span || 8} ${o.cls || ''}"><header class="ph"><div><h3>${o.title}</h3>${o.sub ? `<p>${o.sub}</p>` : ''}</div>${o.src ? srcChip(o.src) : ''}</header><div class="hbody">${o.body}</div><div class="strip">${o.mets.join('')}</div></section>`;
 const empty = (msg, ep) => `<div class="empty"><b>${msg}</b>${ep ? `<code>${ep}</code>` : ''}</div>`;
 const legend = items => `<div class="lg">${items.map(([l, c]) => `<span><i style="background:${c};color:${c}"></i>${l}</span>`).join('')}</div>`;
 const hbars = (items, f = fmt) => { const m = Math.max(1, ...items.map(x => x[1] || 0));
@@ -603,6 +607,8 @@ async function txMap(el, counts, {pillars = 12, labels = 4} = {}) {
     sv.style.transform = `rotateX(${6 - py * 6}deg) rotateY(${px * 6}deg)` }; el.onpointerleave = () => sv.style.transform = 'rotateX(6deg)';
   sv.style.transform = 'rotateX(6deg)';
 }
+document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-county]'), box = c && c.closest('.map'); document.querySelectorAll('.map .cpick').forEach(x => x.remove()); document.querySelectorAll('.map .pick').forEach(x => x.classList.remove('pick'));
+  if (!box) return; const n = c.dataset.county, p = box.querySelector(`path[data-county="${CSS.escape(n)}"]`) || c; p.classList.add('pick'); box.insertAdjacentHTML('beforeend', `<div class="cpick">${(box.querySelector(`[data-county="${CSS.escape(n)}"]`) || c).dataset.tip}</div>`) });
 const mapLegend = () => `<div class="maplg"><span>Fewer</span><i></i><span>More owner businesses</span><span style="margin-left:auto">Pillar height = business count</span></div>`;
 
 /* ---------- derived numbers ---------- */
@@ -627,13 +633,15 @@ function feed(n) { const a = (D.ghl || {}).activity || [];
 function pOverview() {
   const m = M(), i = D.instantly, reg = (D.list || {}).registry || {}, live = API.filter(k => D[k] && D[k].connected).length;
   const html = `<div class="g">
-    <div class="s12 kpis">${kpi('Emails sent', fmt(m.sent), `${fmt(m.contacted)} owners contacted`, {id: 'k1'})}${kpi('Email reply rate', pctf(m.replies, m.contacted), `${fmt(m.replies)} replies · ${fmt(m.positive)} positive`, {id: 'k2'})}${kpi('LinkedIn accepted', fmt(m.liAcc), `${pctf(m.liAcc, m.liReq)} of ${fmt(m.liReq)} requests`, {id: 'k3'})}${kpi('In conversation', fmt(m.conv), `${money(m.sVal)} seller pipeline`)}${kpi('Discovery calls', fmt(m.booked), 'booked · CRM stage')}${kpi('Listings signed', fmt(m.signed), `${fmt(m.closed)} closed`, {accent: 1})}</div>
-    ${panel({span: 8, cls: 'fill', title: 'Territory · Texas', sub: `${fmt(reg.total)} owner businesses cleared the gates · click a county to fly in`, src: 'list', body: `<div class="map" id="ov-map"></div>${mapLegend()}`})}
-    <div class="s4 col">${panel({title: 'Sync health', sub: 'Sources feeding this room', body: `<div class="ringrow"><div class="ring" id="ov-ring"></div><div class="srcl">${['instantly', 'ghl', 'list'].map(k => `<div>${srcChip(k)}<span>${lastSync(k)}</span></div>`).join('')}</div></div>`})}
-      ${panel({title: 'Live activity', sub: 'Latest pipeline moves', src: 'ghl', body: feed(6)})}</div>
-    ${panel({span: 7, title: 'Seller journey', sub: 'Owners in play → listing signed, both channels', body: '<div class="ch" id="ov-fun" style="height:340px"></div>'})}
-    ${panel({span: 5, title: 'Where replies come from', sub: 'Email vs LinkedIn', body: `<div class="ch" id="ov-dn" style="height:190px"></div><div class="stats" style="margin-top:18px"><div class="stat"><span class="kl">Seller pipeline</span><b>${money(m.sVal)}</b></div><div class="stat"><span class="kl">Buyer pipeline</span><b>${money(m.dVal)}</b></div><div class="stat"><span class="kl">Owners in play</span><b>${fmt(m.inPlay)}</b></div></div>`})}
-    ${panel({span: 12, title: 'Outreach volume', sub: 'Daily emails sent, LinkedIn requests and total replies', body: legend([['Emails sent', C.sig], ['LinkedIn requests', C.amber], ['Replies (right axis)', C.gold]]) + '<div class="ch" id="ov-daily" style="height:250px"></div>'})}
+    ${hero({span: 8, title: 'Territory · Texas', sub: `${fmt(reg.total)} owner businesses cleared the gates`, src: 'list', body: `<div class="map" id="ov-map"></div>${mapLegend()}`, mets: [
+      met('Emails sent', fmt(m.sent), `${fmt(m.contacted)} owners contacted`, {id: 'k1'}), met('Email reply rate', pctf(m.replies, m.contacted), `${fmt(m.replies)} replies · ${fmt(m.positive)} positive`, {id: 'k2'}),
+      met('LinkedIn accepted', fmt(m.liAcc), `${pctf(m.liAcc, m.liReq)} of ${fmt(m.liReq)} requests`, {id: 'k3'}), met('In conversation', fmt(m.conv), `${money(m.sVal)} seller pipeline`)]})}
+    <div class="s4 col">${panel({cls: 'grow1', title: 'Outreach volume', sub: 'Daily emails sent, LinkedIn requests and total replies', body: legend([['Emails sent', C.sig], ['LinkedIn requests', C.amber], ['Replies (right axis)', C.gold]]) + '<div class="ch" id="ov-daily" style="height:390px"></div>'})}
+      <div class="kpis k2">${kpi('Discovery calls', fmt(m.booked), 'booked · CRM stage')}${kpi('Listings signed', fmt(m.signed), `${fmt(m.closed)} closed`, {accent: 1})}</div></div>
+    ${panel({span: 12, cls: 'rowsp', title: 'Live activity', sub: 'Latest pipeline moves', src: 'ghl', body: feed(6)})}
+    ${panel({span: 8, title: 'Seller journey', sub: 'Owners in play → listing signed, both channels', body: '<div class="ch" id="ov-fun" style="height:360px"></div>'})}
+    <div class="s4 col">${panel({title: 'Where replies come from', sub: 'Email vs LinkedIn', body: `<div class="ch" id="ov-dn" style="height:180px"></div><div class="stats" style="margin-top:16px"><div class="stat"><span class="kl">Seller pipeline</span><b>${money(m.sVal)}</b></div><div class="stat"><span class="kl">Buyer pipeline</span><b>${money(m.dVal)}</b></div><div class="stat"><span class="kl">Owners in play</span><b>${fmt(m.inPlay)}</b></div></div>`})}
+      ${panel({title: 'Sync health', sub: 'Sources feeding this room', body: `<div class="ringrow"><div class="ring" id="ov-ring"></div><div class="srcl">${['instantly', 'ghl', 'list'].map(k => `<div>${srcChip(k)}<span>${lastSync(k)}</span></div>`).join('')}</div></div>`})}</div>
   </div>`;
   const draw = () => {
     spark($('#k1'), i.daily.map(d => d.sent)); spark($('#k2'), i.daily.map(d => d.replies), C.amber); spark($('#k3'), hrBy('requests'), C.gold);
@@ -653,13 +661,14 @@ function pEmail() {
   const m = M(), i = D.instantly, c = i.campaigns || [], steps = i.steps || [], dl = m.sent - m.bounced;
   const byDom = {}; (i.inboxes || []).forEach(x => (byDom[x.domain] = byDom[x.domain] || []).push(x));
   const html = `<div class="g">
-    <div class="s12 kpis">${kpi('Emails sent', fmt(m.sent), `${c.length} campaigns`, {id: 'e1'})}${kpi('Owners contacted', fmt(m.contacted), `of ${fmt(m.inCamp)} loaded`)}${kpi('Reply rate', pctf(m.replies, m.contacted), `${fmt(m.replies)} replies`, {id: 'e2', accent: 1})}${kpi('Positive rate', pctf(m.positive, m.replies), `${fmt(m.positive)} opportunities`)}${kpi('Bounce rate', pctf(m.bounced, m.sent, 2), `${fmt(m.bounced)} bounced`)}${kpi('Unsubscribes', fmt(m.unsub), pctf(m.unsub, m.sent, 2) + ' of sent')}</div>
-    ${panel({span: 12, title: 'The flight to a yes', sub: 'Every email takes off at the bottom · each climb = how many made it to the next step', src: 'instantly', body: `<div class="flight">${flight(m)}</div><div class="swh">← swipe to follow the flight →</div>`})}
-    ${panel({span: 8, title: 'Daily send and reply volume', sub: 'Last 30 days, all Issac campaigns', src: 'instantly', body: legend([['Sent', C.sig], ['Replies (right axis)', C.gold]]) + '<div class="ch" id="em-daily" style="height:260px"></div>'})}
-    ${panel({span: 4, title: 'Deliverability', sub: 'Every email sent, by outcome', body: '<div class="ch" id="em-dn" style="height:170px"></div><div class="ch" id="em-ring" style="height:130px;margin-top:10px"></div>'})}
+    ${hero({span: 8, title: 'The flight to a yes', sub: 'Every email takes off at the bottom · each climb = how many made it to the next step', src: 'instantly', body: `<div class="flight">${flight(m)}</div><div class="swh">← swipe to follow the flight →</div>`, mets: [
+      met('Emails sent', fmt(m.sent), `${c.length} campaigns`, {id: 'e1'}), met('Owners contacted', fmt(m.contacted), `of ${fmt(m.inCamp)} loaded`), met('Reply rate', pctf(m.replies, m.contacted), `${fmt(m.replies)} replies`, {id: 'e2', accent: 1}), met('Positive rate', pctf(m.positive, m.replies), `${fmt(m.positive)} opportunities`)]})}
+    <div class="s4 col">${panel({cls: 'grow1', title: 'Daily send and reply volume', sub: 'Last 30 days, all Issac campaigns', src: 'instantly', body: legend([['Sent', C.sig], ['Replies (right axis)', C.gold]]) + '<div class="ch" id="em-daily" style="height:260px"></div>'})}
+      <div class="kpis k2">${kpi('Bounce rate', pctf(m.bounced, m.sent, 2), `${fmt(m.bounced)} bounced`)}${kpi('Unsubscribes', fmt(m.unsub), pctf(m.unsub, m.sent, 2) + ' of sent')}</div></div>
     ${panel({span: 12, title: 'Campaigns', sub: 'One campaign per owner segment', src: 'instantly', body: `<div class="tw"><table class="tbl"><thead><tr><th>Campaign</th><th>Status</th><th class="n">Loaded</th><th>Contacted</th><th class="n">Sent</th><th class="n">Replies</th><th class="n">Reply %</th><th class="n">Positive</th><th class="n">Bounce %</th></tr></thead><tbody>${c.map(x => `<tr><td>${esc(x.name)}</td><td><span class="st ${x.status}">${x.status}</span></td><td class="n">${fmt(x.in_campaign)}</td><td><div style="display:flex;gap:10px;align-items:center">${bar(x.contacted, x.in_campaign)}<span style="font:10.5px var(--mono);color:var(--mute)">${fmt(x.contacted)}</span></div></td><td class="n">${fmt(x.sent)}</td><td class="n">${fmt(x.replies)}</td><td class="n">${pctf(x.replies, x.contacted)}</td><td class="n">${fmt(x.positive)}</td><td class="n">${pctf(x.bounced, x.sent, 2)}</td></tr>`).join('')}</tbody></table></div>`})}
-    ${panel({span: 6, title: 'Replies by campaign', sub: 'Which segment answers', body: '<div class="ch" id="em-camp" style="height:260px"></div>'})}
-    ${panel({span: 6, title: 'Sequence steps', sub: 'Sent and replies per email in the sequence', src: 'instantly', body: steps.length ? legend([['Sent', C.sig], ['Replies (right axis)', C.gold]]) + '<div class="ch" id="em-steps" style="height:236px"></div>' : empty('Step-level results appear once the campaigns send', 'GET /campaigns/analytics/steps')})}
+    ${panel({span: 4, title: 'Deliverability', sub: 'Every email sent, by outcome', body: '<div class="ch" id="em-dn" style="height:140px"></div><div class="ch" id="em-ring" style="height:120px;margin-top:6px"></div>'})}
+    ${panel({span: 4, title: 'Replies by campaign', sub: 'Which segment answers', body: '<div class="ch" id="em-camp" style="height:260px"></div>'})}
+    ${panel({span: 4, title: 'Sequence steps', sub: 'Sent and replies per email in the sequence', src: 'instantly', body: steps.length ? legend([['Sent', C.sig], ['Replies (right axis)', C.gold]]) + '<div class="ch" id="em-steps" style="height:236px"></div>' : empty('Step-level results appear once the campaigns send', 'GET /campaigns/analytics/steps')})}
     ${panel({span: 5, title: 'Send calendar', sub: 'Emails sent per day, by weekday', body: '<div class="ch" id="em-heat" style="height:230px"></div>'})}
     ${panel({span: 7, title: 'Inbox health', sub: `${(i.inboxes || []).length} sending inboxes · warm-up score out of 100`, src: 'instantly', body: `<div class="inb">${Object.entries(byDom).map(([dm, a]) => `<div class="dom"><div class="dh">${esc(dm)}</div><div class="cells">${a.map((x, k) => `<div class="cell">${miniRing(x.warmup)}<span>Inbox ${k + 1}</span><em class="${x.ok ? 'ok' : 'bad'}">${x.ok ? 'healthy' : 'check'}</em></div>`).join('')}</div></div>`).join('')}</div>`})}
   </div>`;
@@ -697,18 +706,19 @@ function pTerritory() {
   const ipt = sum(Object.values(ip)), dbs = L.databases || {};
   const DB = [['Business owners', 'business_owners', 'own a Texas business'], ['Property owners', 'property_owners', 'own commercial property'], ['Business + property', 'both_owners', 'own both']].filter(x => dbs[x[1]]);
   const html = `<div class="g">
-    <div class="s12 kpis">${kpi('Registry', fmt(r.total), 'cleared all four gates', {accent: 1})}${kpi('Counties', fmt(top.length), 'with at least one owner')}${kpi('Top 5 counties', pctf(sum(top.slice(0, 5).map(x => x[1])), r.total, 0), 'share of the registry')}${kpi('In play', fmt(ipt), 'owners in the live sequences')}${kpi('With email', fmt(L.with_email), L.with_email != null && ipt ? pctf(L.with_email, ipt, 0) + ' of in play' : '')}${kpi('With LinkedIn', fmt(L.with_linkedin), L.with_linkedin != null && ipt ? pctf(L.with_linkedin, ipt, 0) + ' of in play' : 'enrichment pending')}</div>
-    ${panel({span: 12, title: 'Texas owner map', sub: `${esc(r.gates || '')} · click any county to fly in`, src: 'list', body: `<div class="map big" id="tr-map"></div>${mapLegend()}`})}
+    ${hero({span: 8, title: 'Texas owner map', sub: esc(r.gates || ''), src: 'list', body: `<div class="map big" id="tr-map"></div>${mapLegend()}`, mets: [
+      met('Registry', fmt(r.total), 'cleared all four gates', {accent: 1}), met('Counties', fmt(top.length), 'with at least one owner'), met('Top 5 counties', pctf(sum(top.slice(0, 5).map(x => x[1])), r.total, 0), 'share of the registry'), met('In play', fmt(ipt), 'owners in the live sequences')]})}
+    <div class="s4 col">${panel({cls: 'grow1', title: 'By metro', sub: 'Where the owners are', body: '<div class="ch" id="tr-metro" style="height:330px"></div>'})}
+      <div class="kpis k2">${kpi('With email', fmt(L.with_email), L.with_email != null && ipt ? pctf(L.with_email, ipt, 0) + ' of in play' : '')}${kpi('With LinkedIn', fmt(L.with_linkedin), L.with_linkedin != null && ipt ? pctf(L.with_linkedin, ipt, 0) + ' of in play' : 'enrichment pending')}</div></div>
     ${DB.length ? `<div class="s12 kpis">${DB.map(([l, k, sub], i) => kpi(l, fmt(dbs[k].total), `${sub} · ${fmt(Object.keys(dbs[k].by_county).length)} counties`, {accent: !i})).join('')}</div>
     ${panel({span: 7, title: 'Owner databases by county', sub: `BigQuery snapshot · ${esc(L.databases_updated || '')} · switch the database`, body: `<div class="seg" id="db-seg">${DB.map(([l, k], i) => `<button data-k="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div><div class="map" id="db-map" style="height:420px"></div>`})}
     ${panel({span: 5, title: 'Top counties', sub: 'For the selected database', body: '<div id="db-top"></div><div class="note" id="db-note"></div>'})}` : ''}
     ${panel({span: 5, title: 'County leaderboard', sub: 'Top 15 of ' + top.length, body: hbars(top.slice(0, 15))})}
-    ${panel({span: 7, title: 'By metro', sub: 'Where the owners are', body: '<div class="ch" id="tr-metro" style="height:300px"></div>'})}
+    <div class="s7 col">${panel({span: 6, title: 'Owner tables', sub: 'Both · business · property owners', body: `<div class="tw"><table class="tbl"><thead><tr><th>Segment</th><th class="n">Universe</th><th class="n">In play</th><th>Share in play</th></tr></thead><tbody>${[['Own business + property', 'both_owners'], ['Business owners', 'business_owners'], ['Property owners', 'property_owners']].map(([l, k]) => `<tr><td>${l}</td><td class="n">${fmt(u[k])}</td><td class="n">${fmt(ip[k])}</td><td><div style="display:flex;gap:10px;align-items:center">${bar(ip[k], ipt)}<span style="font:10.5px var(--mono);color:var(--mute)">${pctf(ip[k], ipt, 0)}</span></div></td></tr>`).join('')}</tbody></table></div>${L.note ? `<div class="note">${esc(L.note)}</div>` : ''}`})}
+      ${panel({span: 6, title: 'Best way to reach them', sub: 'Channel available per business', body: '<div class="ch" id="tr-ch" style="height:200px"></div>'})}</div>
     ${panel({span: 4, title: 'Years trading', sub: 'His preferred band: 10–30 years', body: '<div class="ch" id="tr-age" style="height:200px"></div>'})}
     ${panel({span: 4, title: 'Fit score', sub: 'Share of ICP criteria met before enrichment', body: '<div class="ch" id="tr-match" style="height:230px"></div>'})}
     ${panel({span: 4, title: 'Sector mix', sub: 'Top 8 sectors', body: '<div class="ch" id="tr-sec" style="height:230px"></div>'})}
-    ${panel({span: 6, title: 'Best way to reach them', sub: 'Channel available per business', body: '<div class="ch" id="tr-ch" style="height:200px"></div>'})}
-    ${panel({span: 6, title: 'Owner tables', sub: 'Both · business · property owners', body: `<div class="tw"><table class="tbl"><thead><tr><th>Segment</th><th class="n">Universe</th><th class="n">In play</th><th>Share in play</th></tr></thead><tbody>${[['Own business + property', 'both_owners'], ['Business owners', 'business_owners'], ['Property owners', 'property_owners']].map(([l, k]) => `<tr><td>${l}</td><td class="n">${fmt(u[k])}</td><td class="n">${fmt(ip[k])}</td><td><div style="display:flex;gap:10px;align-items:center">${bar(ip[k], ipt)}<span style="font:10.5px var(--mono);color:var(--mute)">${pctf(ip[k], ipt, 0)}</span></div></td></tr>`).join('')}</tbody></table></div>${L.note ? `<div class="note">${esc(L.note)}</div>` : ''}`})}
   </div>`;
   const draw = () => {
     txMap($('#tr-map'), r.by_county, {pillars: 16, labels: 6});
@@ -774,22 +784,21 @@ function hub() {
     <circle cx="${cx}" cy="${cy}" r="66" fill="none" stroke="rgba(255,150,110,.4)" stroke-dasharray="40 14 4 14" class="spin r"/>
     <circle cx="${cx}" cy="${cy}" r="52" fill="url(#${id}o)" filter="url(#${id}g)"/>
     <circle cx="${cx}" cy="${cy}" r="52" fill="none" stroke="rgba(255,220,200,.5)"/>
-    <text x="${cx}" y="${cy - 2}" text-anchor="middle" class="big" style="font-size:24px">N</text>
-    <text x="${cx}" y="${cy + 18}" text-anchor="middle" style="fill:#ffd7c4;font-size:8.5px;letter-spacing:.14em">CONTROL ROOM</text>
+    <path transform="translate(${cx - 31} ${cy - 16}) scale(.226) translate(-107 -86)" fill="#fff" d="M107 157h65v65h-65zM316 93h65v64h-65zM172 86h14C232 86 258 112 273 131C286 148 296 157 316 157V229H300C255 229 230 203 214 183C201 166 193 157 172 157Z"/>
     <text x="${cx}" y="${cy + 102}" text-anchor="middle" style="font-size:9.5px;letter-spacing:.1em">${live} OF ${CATALOG.length} SOURCES LIVE · DATA ${ago(D.generated_at).toUpperCase()}</text></svg>`;
 }
 
 function pIntegrations() {
   const html = `<div class="g">
-    ${panel({span: 12, title: 'Live connections', sub: 'Every source feeding this room · moving light = data flowing', body: `<div class="hub">${hub()}</div>`})}
+    ${panel({span: 8, cls: 'hubp', title: 'Live connections', sub: 'Every source feeding this room · moving light = data flowing', body: `<div class="hub">${hub()}</div>`})}
+    ${panel({span: 4, cls: 'stepv', title: 'How a source goes live', sub: 'Keys never reach this page: a sync job reads the APIs and publishes aggregates only', body: `<div class="steps"><div><b>Add the key</b><span>API key or token goes into the sync job's secrets. Nothing is stored in the browser.</span></div><div><b>Sync pulls the numbers</b><span>Counts and rates only: no names, emails or deal titles leave the CRM.</span></div><div><b>The page lights up</b><span>Every panel tied to that source switches from “not connected” to live on the next sync.</span></div></div>`})}
     ${CATALOG.map(x => { const api = API.includes(x.k), con = api ? !!D[x.k].connected : true, b = D[x.k] || {};
-      return `<section class="glass intg s6"><div class="ih"><div class="logo ${srcState(x.k).c}">${x.logo}</div><div><h3>${x.name}</h3><p>${x.kind}</p></div>${srcChip(x.k)}</div>
+      return `<section class="glass intg s4"><div class="ih"><div class="logo ${srcState(x.k).c}">${x.logo}</div><div><h3>${x.name}</h3><p>${x.kind}</p></div>${srcChip(x.k)}</div>
         <div class="kl">${api ? `Last sync · ${lastSync(x.k)}` : `Updated · ${lastSync(x.k)}`}${b.error ? ` · <span style="color:var(--err)">${esc(b.error.slice(0, 90))}</span>` : ''}</div>
         <div class="ep">${x.ep.map(e => `<span>${esc(e)}</span>`).join('')}</div>
         <div class="kl" style="margin-bottom:9px">What it shows</div>
         <div class="un">${x.un.map(([l, f]) => { let h = false; try { h = !!f(D) } catch (e) {} const st = con && h ? 'on' : !con ? 'wait' : 'miss';
           return `<div class="${st}"><i>${st === 'on' ? '✓' : st === 'miss' ? '!' : '○'}</i><span>${l}${st === 'miss' ? ' <em style="color:var(--dim);font-style:normal">· no data yet</em>' : ''}</span></div>` }).join('')}</div></section>` }).join('')}
-    ${panel({span: 12, title: 'How a source goes live', sub: 'Keys never reach this page: a sync job reads the APIs and publishes aggregates only', body: `<div class="steps"><div><b>Add the key</b><span>API key or token goes into the sync job's secrets. Nothing is stored in the browser.</span></div><div><b>Sync pulls the numbers</b><span>Counts and rates only: no names, emails or deal titles leave the CRM.</span></div><div><b>The page lights up</b><span>Every panel tied to that source switches from “not connected” to live on the next sync.</span></div></div>`})}
   </div>`;
   return {html, draw: () => {}};
 }
@@ -834,7 +843,7 @@ function route() {
 }
 
 function chrome() {
-  $('#nav').innerHTML = PAGES.map(p => `${p.grp ? `<div class="grp">${p.grp}</div>` : ''}<a href="#${p.id}" data-id="${p.id}"><svg viewBox="0 0 24 24">${ICON[p.id]}</svg>${p.label}${p.src ? `<span class="d ${srcState(p.src).c}"></span>` : ''}</a>`).join('');
+  $('#nav').innerHTML = PAGES.map(p => `${p.grp ? `<div class="grp">${p.grp}</div>` : ''}<a href="#${p.id}" data-id="${p.id}" aria-label="${p.label}"><svg viewBox="0 0 24 24">${ICON[p.id]}</svg><span class="nl">${p.label}</span>${p.src ? `<span class="d ${srcState(p.src).c}"></span>` : ''}</a>`).join('');
   $('#syncp').innerHTML = `<span class="d ${API.some(k => D[k].connected) ? 'live' : ''}"></span>Data ${ago(D.generated_at)}`;
   $('#demopill').hidden = !DEMO;
   const tick = () => $('#clock').textContent = 'Texas ' + new Date().toLocaleTimeString('en-US', {timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit'}) + ' CT';
@@ -882,7 +891,6 @@ if (location.hostname === 'localhost') fetch('../data.json').then(r => r.json())
   });
 }).catch(e => { $('#gn').textContent = 'Could not load data · ' + e.message });
 </script>
-<script src="txcity.js?v=5"></script>
-<script src="glass.js?v=2"></script>
+<script src="glass.js?v=20270102i"></script>
 </body>
 </html>

@@ -54,8 +54,8 @@ void main(){
   vec3 c; float ca = .055; c.r = back(q + dsp * (1. + ca), lod).r; c.g = back(q + dsp, lod).g; c.b = back(q + dsp * (1. - ca), lod).b;
   float lum = dot(c, vec3(.3, .59, .11));
   if (tint > 0.){ c = mix(c, c * c * (3. - 2. * c), .25); c = c / (1. + max(0., lum - .28) * 1.5 * reveal); } // highlights roll off so white text always reads
-  c *= dim; c += glow * vec3(.75, .88, 1.) * reveal; c = mix(c, c * .7 + vec3(.34, .085, .02), warm * reveal);
-  c += rim * vec3(.96, .98, 1.) * reveal * .8;
+  c *= dim; c += glow * vec3(1., .86, .74) * reveal; c = mix(c, c * .7 + vec3(.34, .085, .02), warm * reveal);
+  c += rim * vec3(1., .97, .93) * reveal * .8;
   c *= 1. - sh * reveal; if (tint < .5) { float v = length((p / res - .5) * vec2(1.05, 1.)); c *= 1. - .34 * smoothstep(.35, .85, v); }
   o = vec4(c * night, 1.); }`;
 const VS = `#version 300 es
@@ -81,9 +81,9 @@ function off(el, stop) { let x = 0, y = 0, e = el; while (e && e !== stop) { x +
 function measure() {
   app = app || document.querySelector('.app'); side = side || document.querySelector('.side'); main = main || document.getElementById('main'); view = view || document.getElementById('view');
   const W = innerWidth, H = innerHeight, ox = W / 2, oy = H / 2;
-  if (mq.matches) P = {r: [[0, 0, 0, 0], [-90, -90, W + 180, H + 180]], a: [[0, 0, 0, 1], [0, 0, 1, .62]], b: [[0, 0, 1, 0], [ox, oy, 1e6, 0]]};
+  if (mq.matches) P = {r: [[0, 0, 0, 0], [-90, -90, W + 180, H + 180]], a: [[0, 0, 0, 1], [0, 0, 1, .56]], b: [[0, 0, 1, 0], [ox, oy, 1e6, 0]]};
   else { const s = [side.offsetLeft, side.offsetTop, side.offsetWidth, side.offsetHeight], m = [main.offsetLeft, main.offsetTop, main.offsetWidth, main.offsetHeight], rad = Math.PI / 180;
-    P = {r: [s, m], a: [[s[0] + s[2], TH.side * rad, 40, .74], [m[0], TH.main * rad, 44, .74]], b: [[ox, oy, PERS, 15], [ox, oy, PERS, 15]]} }
+    P = {r: [s, m], a: [[s[0] + s[2], TH.side * rad, 40, .6], [m[0], TH.main * rad, 44, .6]], b: [[ox, oy, PERS, 15], [ox, oy, PERS, 15]]} }
   const mob = mq.matches, sel = '#view .glass, #view [data-glass]'; headH = mob ? 0 : view.offsetTop; cards = [];
   const mx = mob ? 0 : main.offsetLeft, my = mob ? 0 : main.offsetTop;
   for (const e of document.querySelectorAll(sel)) { const w = e.offsetWidth, h = e.offsetHeight; if (w < 30 || h < 20) continue; const [x, y] = off(e, mob ? null : main); const k = e.classList;
@@ -98,7 +98,7 @@ function frame(now) {
   const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, W > 1900 ? 1.5 : 2), cw = Math.round(W * d), ch = Math.round(H * d);
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; gl.viewport(0, 0, cw, ch) }
   gl.uniform2f(U.res, W, H); gl.uniform2f(U.isz, iw, ih); gl.uniform1f(U.dpr, d); gl.uniform2f(U.par, px, py); gl.uniform1f(U.mob, mq.matches ? 1 : 0); gl.uniform1f(U.reveal, shown); gl.uniform1f(U.night, 1);
-  gl.uniform2f(U.focus, .5, mq.matches ? .5 : .62); gl.uniform4fv(U.pr, P.r.flat()); gl.uniform4fv(U.pa, P.a.flat()); gl.uniform4fv(U.pb, P.b.flat());
+  gl.uniform2f(U.focus, .5, mq.matches ? .5 : .5); gl.uniform4fv(U.pr, P.r.flat()); gl.uniform4fv(U.pa, P.a.flat()); gl.uniform4fv(U.pb, P.b.flat());
   const sy = mq.matches ? scrollY : view.scrollTop, vis = cards.filter(c => c[1] - sy < H + 40 && c[1] + c[3] - sy > -40).slice(0, MAXC), A = new Float32Array(MAXC * 4), B = new Float32Array(MAXC * 4);
   vis.forEach((c, i) => { A.set([c[0], c[1] - sy, c[2], c[3]], i * 4); B.set(c.slice(4), i * 4) });
   gl.uniform4fv(U.cr, A); gl.uniform4fv(U.cm, B); gl.uniform1i(U.cn, vis.length);

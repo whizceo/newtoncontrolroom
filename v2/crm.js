@@ -224,10 +224,11 @@ const CRM = (() => {
   }
 
   /* ---------- Pipeline (kanban, drag = stage change) ---------- */
+  const openOwner = id => open(id);  // inside pipeline() the name "open" is the list of open deals
   async function pipeline() {
     const v = V();
     const [{data, error}, {data: waitingRows}] = await Promise.all([
-      sb.from('deals').select('id,stage,updated_at,value_estimate,next_action,next_action_at,lost_reason,contacts(id,full_name,first_name,email,company,owner_type,circle)').eq('pipeline', pipe),
+      sb.from('deals').select('id,stage,updated_at,value_estimate,next_action,next_action_at,lost_reason,contacts(id,full_name,first_name,email,company,owner_type,circle,city,years_owned,years_in_business)').eq('pipeline', pipe),
       sb.from('v_waiting').select('*'),
     ]);
     if (error) { v.innerHTML = empty(error.message); return }
@@ -239,9 +240,8 @@ const CRM = (() => {
     const booked = open.filter(d => pos(pipe, d.stage) >= 2).length, last = stages[pipe].slice(-2).map(s => s.name), won = open.filter(d => last.includes(d.stage)).length;
     const stale = open.filter(d => hrs(d.updated_at) > STALE_D * 24).length;
     v.innerHTML = `<div class="g">
-      <div class="s12 kpis k4">${kpi(pipe === 'seller' ? 'Owners in pipeline' : 'Buyers in pipeline', open.length, `${deals.length - open.length} marked lost`)}${kpi('Property value', val ? money(val) : '—', valued ? `county-appraised · ${valued} of ${open.length} owners` : 'no appraised value yet')}${kpi(pipe === 'seller' ? 'Call booked or further' : 'Qualified or further', booked, pctf(booked, open.length, 0) + ' of the pipeline')}${kpi(pipe === 'seller' ? 'Signed / live' : 'Clear to close / closed', won, stale ? `${stale} untouched for ${STALE_D}+ days` : 'nothing stale', {accent: stale})}</div>
+      ${open.length ? hero({span: 12, cls: 'lotsp', title: val ? `${money(val)} on the table` : pipe === 'seller' ? 'Every owner in play' : 'Every buyer in play', sub: `${open.length} ${pipe === 'seller' ? 'clients' : 'buyers'}, each with its own building · tap one to step closer`, body: '<div class="lots" id="lots"></div>', mets: [met(pipe === 'seller' ? 'Owners in pipeline' : 'Buyers in pipeline', open.length, `${deals.length - open.length} marked lost`), met('Property value', val ? money(val) : '—', valued ? `county-appraised · ${valued} of ${open.length} owners` : 'no appraised value yet'), met(pipe === 'seller' ? 'Call booked or further' : 'Qualified or further', booked, pctf(booked, open.length, 0) + ' of the pipeline'), met(pipe === 'seller' ? 'Signed / live' : 'Clear to close / closed', won, stale ? `${stale} untouched for ${STALE_D}+ days` : 'nothing stale', {accent: stale})]}) : `<div class="s12 kpis k4">${kpi(pipe === 'seller' ? 'Owners in pipeline' : 'Buyers in pipeline', open.length, `${deals.length - open.length} marked lost`)}${kpi('Property value', val ? money(val) : '—', valued ? `county-appraised · ${valued} of ${open.length} owners` : 'no appraised value yet')}${kpi(pipe === 'seller' ? 'Call booked or further' : 'Qualified or further', booked, pctf(booked, open.length, 0) + ' of the pipeline')}${kpi(pipe === 'seller' ? 'Signed / live' : 'Clear to close / closed', won, stale ? `${stale} untouched for ${STALE_D}+ days` : 'nothing stale', {accent: stale})}</div>`}
       ${waiting.length ? `<div class="s12 wait"><b>${waiting.length} ${waiting.length === 1 ? 'owner is' : 'owners are'} waiting on your reply</b>${waiting.map(x => `<button data-c="${x.id}" class="${x.hours_waiting > LATE_H ? 'late' : ''}">${esc(name(x))} · ${wait(x.hours_waiting)}</button>`).join('')}</div>` : ''}
-      ${val ? panel({span: 12, title: 'The value on the table', sub: 'One building per open owner · height = county-appraised market value · tap a building to open the owner', body: `<div class="hero"><div><div class="kl">Property value in play</div><div class="hv">${money(val)}</div><div class="ks">Real county-appraised market value of the properties behind your ${valued} valued ${valued === 1 ? 'owner' : 'owners'}. ${open.length - valued ? `${open.length - valued} still pending a county match.` : ''}</div>${(t => t ? `<div class="hl">Tallest: ${esc(name(t.contacts))} · ${money(+t.value_estimate)}<br>Average: ${money(val / valued)} per owner</div>` : '')(open.slice().sort((a, b) => (+b.value_estimate || 0) - (+a.value_estimate || 0))[0])}</div><div><div class="city">${city(open)}</div><div class="swh">← swipe to see every building →</div></div></div>`}) : ''}
       ${panel({span: 12, title: 'Where every owner stands', sub: 'One pillar per stage · height = owners at that stage · glow = property value', body: `<div class="track">${track(stages[pipe], by)}</div><div class="swh">← swipe through the stages →</div>`})}
       <div class="s12"><div class="tb glass"><div class="seg"><button data-p="seller" class="${pipe === 'seller' ? 'on' : ''}">Sellers</button><button data-p="buyer" class="${pipe === 'buyer' ? 'on' : ''}">Buyers</button></div>
         <input type="search" id="crm-kq" placeholder="Filter cards by name or business" value="${esc(kbq)}"><span class="hint">Drag a card to move it · tap to open</span></div>
@@ -250,15 +250,17 @@ const CRM = (() => {
         <div class="kbar"><i style="width:${open.length ? 100 * n / open.length : 0}%"></i></div><div class="cv">${sv ? money(sv) : ''}</div>
         ${list.length ? '' : '<div class="kempty"><i></i>No one here yet</div>'}${list.sort((a, b) => !!a.lost_reason - !!b.lost_reason || new Date(b.updated_at) - new Date(a.updated_at)).map(card).join('')}</div>` }).join('')}</div></div></div>`;
     v.querySelectorAll('.glass').forEach((e, i) => e.style.animationDelay = i * 30 + 'ms');
+    const lh = v.querySelector('#lots');
+    if (lh) LOTS.mount(lh, deals.filter(d => !d.lost_reason), {open: openOwner, money, name, when}).then(ok => { if (!ok && val) { lh.innerHTML = city(open); lh.querySelectorAll('[data-c]').forEach(b => b.onclick = () => openOwner(b.dataset.c)) } });
     const cy = v.querySelector('.city'); if (cy) cy.scrollLeft = (cy.scrollWidth - cy.clientWidth) / 2;  // phone: start on the tallest building
     v.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { pipe = b.dataset.p; pipeline() });
-    v.querySelectorAll('.wait [data-c], .city [data-c]').forEach(b => b.onclick = () => open(b.dataset.c));
+    v.querySelectorAll('.wait [data-c], .city [data-c]').forEach(b => b.onclick = () => openOwner(b.dataset.c));
     const filter = () => v.querySelectorAll('.card').forEach(c => c.style.display = !kbq || c.dataset.s.includes(kbq.toLowerCase()) ? '' : 'none');
     v.querySelector('#crm-kq').oninput = e => { kbq = e.target.value; filter() };
     filter();
     v.querySelectorAll('.card').forEach(c => {
       c.ondragstart = e => { e.dataTransfer.setData('text/plain', c.dataset.deal); e.dataTransfer.setData('from', c.closest('.kcol').dataset.stage) };
-      c.onclick = () => open(c.dataset.c);
+      c.onclick = () => openOwner(c.dataset.c);
     });
     v.querySelectorAll('.kcol').forEach(col => {
       col.ondragover = e => { e.preventDefault(); col.classList.add('over') };
