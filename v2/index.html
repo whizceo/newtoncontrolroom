@@ -295,15 +295,15 @@ svg text.big{font-family:var(--sans);font-weight:300;fill:#fff}
 .gate.shake form{animation:sh .35s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
-<link rel="stylesheet" href="skin.css?v=20270102n">
+<link rel="stylesheet" href="skin.css?v=20270102o">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>let TICKET = null; { const m = location.hash.match(/^#([a-z]*)&k=([\w-]+)$/); if (m) { TICKET = m[2]; history.replaceState(null, '', location.pathname + location.search + '#' + m[1]) } }</script>
-<script src="lots.js?v=20270102n"></script>
-<script src="crm.js?v=20270102n"></script>
+<script src="lots.js?v=20270102o"></script>
+<script src="crm.js?v=20270102o"></script>
 <script src="mascots.js?v=1"></script>
-<script src="team.js?v=20270102n"></script>
+<script src="team.js?v=20270102o"></script>
 </head>
 <body class="locked">
 <div class="gate" id="gate"><form id="gf" autocomplete="on" onsubmit="return false">
@@ -889,6 +889,6 @@ if (location.hostname === 'localhost') fetch('../data.json').then(r => r.json())
   });
 }).catch(e => { $('#gn').textContent = 'Could not load data · ' + e.message });
 </script>
-<script src="glass.js?v=20270102n"></script>
+<script src="glass.js?v=20270102o"></script>
 </body>
 </html>

@@ -74,7 +74,7 @@ function measure() {
   P = mq.matches ? {r: [[0, 0, 0, 0], [-90, -90, W + 180, H + 180]], a: [[0, 1, 0, 0], [1, DIM.phone, 0, 0]]} : {r: [r(side), r(main)], a: [[40, DIM.desk, 0, 0], [44, DIM.desk, 0, 0]]};
   cards = []; bottom = 0;
   for (const e of view.querySelectorAll('.glass,[data-glass]')) { if (ro && !seen.has(e)) { seen.add(e); ro.observe(e) }
-    const w = e.offsetWidth, h = e.offsetHeight; if (w < 30 || h < 20) continue; const [x, y] = off(e, view), hot = e.classList.contains('accent');
+    const w = e.offsetWidth, h = e.offsetHeight; if (w < 30 || h < 20 || e.closest('.kb')) continue; const [x, y] = off(e, view), hot = e.classList.contains('accent');
     cards.push([x, y, w, h, parseFloat(getComputedStyle(e).borderTopLeftRadius) || 20, hot ? .95 : DIM.card, hot ? .85 : 0, 0]); bottom = Math.max(bottom, y + h) }
   kick(2);
 }
