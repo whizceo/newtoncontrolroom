@@ -65,7 +65,7 @@ function photo() {
 }
 
 /* ---- geometry: two flat panels; cards in the page's own scroll coordinates ---- */
-const OVER = 420, DIM = {desk: .66, phone: .62, card: .56}, seen = new WeakSet(); let P = null, cards = [], view, main, side, anchor = 0, bottom = 0, ro;
+const OVER = 420, DIM = {desk: .66, phone: .62, card: .48}, seen = new WeakSet(); let P = null, cards = [], view, main, side, anchor = 0, bottom = 0, ro;
 function off(el, stop) { let x = 0, y = 0, e = el; while (e && e !== stop) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent } return [x, y] }
 function measure() {
   side = side || document.querySelector('.side'); main = main || document.getElementById('main'); view = view || document.getElementById('view');
