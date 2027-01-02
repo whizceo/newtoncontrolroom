@@ -1,0 +1,150 @@
+/* Newton Control Room, glass edition. Everything on top of the base styles; glass.js paints the skyline and the refraction. */
+:root{--bg:#0a141b;--ink:#fff;--ink2:rgba(255,255,255,.88);--mute:rgba(255,255,255,.72);--dim:rgba(255,255,255,.5);--line:rgba(255,255,255,.13);--line2:rgba(255,255,255,.22);
+  --sig:#ff5a36;--amber:#ff9d57;--gold:#ffd09c;--ok:#74e3ad;--side:224px;--gap:16px;--ease:cubic-bezier(.2,.9,.25,1)}
+body{background:#0a141b url(img/desk.webp) 50% 62%/cover fixed;font-size:13.5px}
+#glass{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:0;display:block;opacity:0;transition:opacity .5s}
+.gl #glass{opacity:1}
+::selection{background:rgba(255,140,90,.45)}
+:focus-visible{outline:2px solid rgba(255,255,255,.85);outline-offset:2px;border-radius:12px}
+
+/* ---------- two shells on one invisible cylinder ---------- */
+.app{display:block;height:100vh;perspective:var(--pers,1700px);perspective-origin:50% 50%;transition:opacity .8s .15s}
+.locked .app{opacity:0}
+.side{position:absolute;left:26px;top:13vh;width:var(--side);height:74vh;min-height:470px;max-height:720px;padding:22px 14px 16px;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  border-radius:40px;transform-origin:100% 50%;transform:rotateY(var(--ths));scrollbar-width:none;z-index:2}
+@media (max-height:720px){.side{top:calc(50vh - 290px);height:580px}}
+.main{position:absolute;left:calc(26px + var(--side) + var(--gap));right:62px;top:46px;bottom:46px;height:auto;overflow:hidden;display:flex;flex-direction:column;border-radius:44px;transform-origin:0 50%;transform:rotateY(var(--thm))}
+.nogl .side,.nogl .main{background:rgba(10,20,28,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.top{position:relative;flex:none;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:26px 34px 14px;align-items:center}
+.crumb{font:500 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--mute)}
+h1{font-weight:500;font-size:38px;letter-spacing:-.04em;line-height:1.08;margin-top:2px}
+#view{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 30px 60px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent;
+  -webkit-mask-image:linear-gradient(transparent 0,#000 16px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(transparent 0,#000 16px,#000 calc(100% - 34px),transparent)}
+.g,.kpis,.col{gap:14px}
+
+/* ---------- cards: a second sheet in front of the first ---------- */
+.glass{border-radius:28px;border:0;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.018) 46%,rgba(255,255,255,.03));backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:inset 0 0 0 .75px rgba(255,255,255,.17),inset 1.2px 1.2px .6px -.4px rgba(255,255,255,.75),inset -1.2px -1.2px .6px -.4px rgba(255,255,255,.5),inset 0 0 22px rgba(255,255,255,.045),0 18px 34px -22px rgba(0,0,0,.7);
+  animation:sheet .8s var(--ease) backwards}
+.nogl .glass{background:rgba(8,18,26,.55)}
+@keyframes sheet{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.glass::before{display:none}
+.glass::after{background:radial-gradient(340px circle at var(--mx,-999px) var(--my,-999px),rgba(255,255,255,.085),transparent 62%)}
+.glass:hover{border-color:transparent}
+.panel{padding:22px 24px 24px}
+.ph h3{font-weight:500;font-size:17px;letter-spacing:-.02em}.ph p{font-size:12.5px;color:var(--mute)}
+.kl,.lg,.maplg,.grp,.bs{font-family:var(--sans);letter-spacing:0;text-transform:none;font-size:12.5px;font-weight:500}
+.lg,.maplg{font-size:11.5px}
+.kpi{padding:18px 20px 14px;min-height:150px}
+.kv{font-weight:500;font-size:36px;letter-spacing:-.045em;margin-top:6px}.ks{font-size:12px}
+.kpi.accent{background:linear-gradient(160deg,rgba(255,120,70,.34),rgba(255,80,40,.10) 70%);box-shadow:inset 0 0 0 .75px rgba(255,190,160,.35),inset 1.2px 1.2px .6px -.4px rgba(255,235,220,.95),inset -1.2px -1.2px .6px -.4px rgba(255,190,150,.7),0 18px 34px -22px rgba(0,0,0,.7)}
+.kpi.accent .kl{color:#ffe0d2}
+.chip,.pill{font:500 11.5px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink2);border:0;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.2),inset 1px 1px .5px -.4px rgba(255,255,255,.6)}
+.pill{padding:8px 14px}.chip{padding:5px 11px}
+svg text{font-family:var(--sans);font-size:10.5px;fill:var(--mute)}svg text.bv{fill:#fff;font-size:11.5px;font-weight:500}svg text.fv{font-weight:500}svg text.fc{font-size:11px}
+.grid-l{stroke:rgba(255,255,255,.11)}
+#tip{border-radius:16px!important;background:rgba(9,18,25,.86)!important;border:0!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.28),0 16px 40px rgba(0,0,0,.45)!important;font-family:var(--sans)!important}
+
+/* ---------- menu ---------- */
+.brand{padding:2px 10px 18px}
+.mark{border-radius:50%;width:38px;height:38px;color:#fff;font-weight:600;background:radial-gradient(circle at 32% 24%,#ffb08c,#ff5a36 52%,#9c220a);box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -6px 10px rgba(90,10,0,.4),0 6px 16px rgba(0,0,0,.3)}
+.bn{font-weight:600;font-size:16px;letter-spacing:-.02em}
+.nav{position:relative}
+.grp{color:var(--dim);padding:12px 14px 6px}
+.nav a{border-radius:999px;padding:11px 14px;margin:2px 0;font-size:14px;font-weight:500;color:var(--mute);gap:12px;-webkit-user-select:none;user-select:none}
+.nav a svg{width:19px;height:19px;stroke-width:1.6}
+.nav a:hover{background:none;color:#fff}.nav a::after,.nav a.on::before{display:none}
+.nav a.on{background:none;box-shadow:none;color:#fff}
+.nav a.on::after{display:none}
+
+/* ---------- liquid bead ---------- */
+.bead{position:absolute;left:0;top:0;pointer-events:none;border-radius:999px;will-change:transform;transform-origin:50% 50%;z-index:2;
+  background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 45%,rgba(255,255,255,.12));
+  box-shadow:inset 0 0 0 .75px rgba(255,255,255,.3),inset 1.6px 1.6px 1px -.6px #fff,inset -1.6px -1.6px 1px -.6px rgba(255,255,255,.85),inset 0 -7px 12px -8px rgba(255,255,255,.55),inset 0 7px 12px -9px rgba(255,255,255,.5),0 8px 20px -8px rgba(0,0,0,.5);
+  transition:background .35s,opacity .2s}
+.bead.live{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.01) 45%,rgba(255,255,255,.07))}
+.seg{position:relative;display:inline-flex;gap:2px!important;padding:5px;border-radius:999px;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.16),inset 0 2px 6px rgba(0,0,0,.25);max-width:100%;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+.seg button,#view .seg button{border:0!important;background:none!important;box-shadow:none!important;border-radius:999px!important;color:var(--mute)!important;font:500 13px var(--sans)!important;letter-spacing:0!important;text-transform:none!important;padding:9px 18px!important;white-space:nowrap;cursor:pointer;transition:color .2s}
+.seg button.on,#view .seg button.on,.seg button:hover{color:#fff!important}
+
+/* ---------- glass buttons ---------- */
+:is(#view,#crm-top) .btn,.cbar button,.gbtn{font:500 13px var(--sans)!important;letter-spacing:0!important;text-transform:none!important;border:0!important;border-radius:999px!important;padding:10px 18px!important;color:#fff!important;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 50%,rgba(255,255,255,.11))!important;
+  box-shadow:inset 0 0 0 .75px rgba(255,255,255,.26),inset 1.4px 1.4px 1px -.6px rgba(255,255,255,.95),inset -1.4px -1.4px 1px -.6px rgba(255,255,255,.7),0 8px 18px -10px rgba(0,0,0,.6)!important;transition:filter .25s,background .25s}
+:is(#view,#crm-top) .btn:hover,.cbar button:hover,.gbtn:hover{filter:brightness(1.18)}
+:is(#view,#crm-top) .btn.sm{padding:7px 13px!important;font-size:12px!important}
+:is(#view,#crm-top) .btn.pri,.gate button{background:linear-gradient(180deg,#fff,#e9eef1)!important;color:#0c1820!important;box-shadow:inset 0 -5px 9px -5px rgba(30,60,80,.35),inset 0 1px 0 #fff,0 10px 24px -10px rgba(0,0,0,.6)!important}
+:is(#view,#crm-top) input,:is(#view,#crm-top) select,:is(#view,#crm-top) textarea{border-radius:16px!important;border:0!important;background:rgba(0,0,0,.24)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.2),inset 0 2px 5px rgba(0,0,0,.22)!important;color:#fff!important;font-family:var(--sans)!important}
+:is(#view,#crm-top) input::placeholder,:is(#view,#crm-top) textarea::placeholder{color:rgba(255,255,255,.6)}
+:is(#view,#crm-top) select option{color:#111}
+
+/* ---------- rows ---------- */
+.tbl{border-collapse:separate;border-spacing:0 5px}
+.tbl th{font:500 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--mute);border:0!important}
+.tbl td{border:0!important;background:rgba(255,255,255,.05)}
+.tbl td:first-child{border-radius:14px 0 0 14px;padding-left:14px}.tbl td:last-child{border-radius:0 14px 14px 0;padding-right:14px}
+.tbl tbody tr:hover td{background:rgba(255,255,255,.1)}
+
+/* ---------- door ---------- */
+.gate{background:none}
+.gate form{max-width:370px;padding:34px 32px 24px;border-radius:38px;background:rgba(8,18,26,.42);backdrop-filter:blur(3px) saturate(1.3);-webkit-backdrop-filter:blur(3px) saturate(1.3);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.3),inset 1.6px 1.6px 1px -.5px #fff,inset -1.6px -1.6px 1px -.5px rgba(255,255,255,.8),0 40px 80px -30px rgba(0,0,0,.7)}
+.gate .k{font:500 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink2)}.gate h1{font-size:30px;font-weight:500;letter-spacing:-.035em}
+.gate input{border:0;border-radius:999px;padding:14px 20px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.28)}.gate button{border-radius:999px;padding:14px}
+
+/* ---------- phone ---------- */
+@media (max-width:1200px){:root{--side:200px}h1{font-size:32px}}
+@media (max-width:900px){
+  body{background-image:url(img/phone.webp);background-position:50% 50%;background-attachment:scroll}
+  .app{perspective:none;height:auto}
+  .main,.side{transform:none}
+  .main{position:relative;left:0;right:0;top:0;bottom:0;display:block;overflow:visible;border-radius:0}
+  .nogl .main{background:rgba(8,18,26,.35);box-shadow:none}
+  .top{padding:calc(22px + env(safe-area-inset-top)) 20px 8px;gap:12px}.top h1{font-size:36px}
+  .tr{gap:6px}.tr .pill{padding:7px 12px}
+  #view{overflow:visible;padding:12px 14px 130px;-webkit-mask-image:none;mask-image:none}
+  .side{position:fixed;left:12px;right:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;height:66px;min-height:0;padding:6px;border-radius:999px;z-index:20;overflow-x:auto;overflow-y:hidden;
+    background:linear-gradient(180deg,rgba(20,34,44,.5),rgba(10,20,28,.58));backdrop-filter:blur(9px) saturate(1.6);-webkit-backdrop-filter:blur(9px) saturate(1.6);border:0;
+    box-shadow:inset 0 0 0 .75px rgba(255,255,255,.26),inset 1.5px 1.5px 1px -.6px rgba(255,255,255,.95),inset -1.5px -1.5px 1px -.6px rgba(255,255,255,.7),0 18px 40px -12px rgba(0,0,0,.7)}
+  .nav{display:flex;gap:0;width:100%;min-width:max-content;justify-content:space-between}.nav a{flex:1 0 62px;flex-direction:column;gap:3px;justify-content:center;font-size:10.5px;padding:7px 8px;margin:0;height:54px}.nav a svg{width:21px;height:21px}
+  .glass{border-radius:26px}.panel{padding:20px 18px}.kpi{min-height:128px;padding:16px}.kv{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){.glass{animation:none}}
+
+/* ---------- team and CRM pages (their own styles load later, hence body #id) ---------- */
+body #team,body #crm{--mono:var(--sans)}
+body #team :not(b):not(h2):not(h4):not(.tm-n),body #crm :not(b):not(h2){letter-spacing:0}
+body #team *,body #crm *{text-transform:none}
+body #team .stage{background:radial-gradient(70% 60% at 50% 62%,rgba(255,255,255,.07),transparent 70%);border:0;border-radius:32px}
+body #team .tag{font:500 13.5px var(--sans);padding:7px 14px;border:0;background:rgba(10,20,28,.5);backdrop-filter:blur(2px) saturate(1.5);-webkit-backdrop-filter:blur(2px) saturate(1.5);
+  box-shadow:inset 0 0 0 .75px rgba(255,255,255,.24),inset 1.2px 1.2px .8px -.5px rgba(255,255,255,.95),inset -1.2px -1.2px .8px -.5px rgba(255,255,255,.65),0 8px 18px -10px #000;transition:opacity .25s,background .2s}
+body #team .tag i{font:400 11.5px var(--sans);color:var(--ink2)}
+body #team .tag:hover,body #team .tag.sel{background:rgba(255,120,70,.5)}
+body #team .hint2{font:12px var(--sans);background:none}
+body #team .det{width:min(400px,calc(100% - 24px));padding:24px;border:0;border-radius:30px;background:rgba(9,18,26,.66);backdrop-filter:blur(7px) saturate(1.5);-webkit-backdrop-filter:blur(7px) saturate(1.5);scrollbar-color:rgba(255,255,255,.28) transparent;
+  box-shadow:inset 0 0 0 .75px rgba(255,255,255,.22),inset 1.4px 1.4px .8px -.4px rgba(255,255,255,.9),inset -1.4px -1.4px .8px -.4px rgba(255,255,255,.55),0 30px 60px -30px #000}
+body #team .det .x{font:500 12.5px var(--sans);padding:8px 14px;border:0;color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.24),inset 1.2px 1.2px .8px -.5px #fff}
+body #team .tm-n{font-weight:500;font-size:32px;letter-spacing:-.04em}body #team .dr{font:500 13px var(--sans);color:var(--gold)}
+body #team .tm-st,body #team .k,body #team .flow span,body #team .desk em,body #team .ov i,body #team .card .rl,body #team .lb th{font:500 12px/1.35 var(--sans)}
+body #team .tm-st{border:0;background:rgba(255,255,255,.08)}body #team .kg i,body #team .card .mx i{font:400 11.5px/1.3 var(--sans)}
+body #team .kg div,body #team .desk div{border:0;border-radius:16px;background:rgba(255,255,255,.07)}body #team .kg b,body #team .ov b{letter-spacing:-.03em}body #team .ov b{font-size:30px}
+body #team .ov .glass{padding:18px 20px}body #team .card{padding:18px}body #team .card .mx{border:0;border-radius:16px;background:rgba(0,0,0,.16);padding:10px 12px}
+body #team .av{border-radius:50%;width:58px;height:58px}body #team .av.face{background-color:rgba(255,255,255,.1);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.25),inset 1.2px 1.2px .8px -.5px #fff}
+body #team .card h4{font-weight:500;font-size:17px;letter-spacing:-.02em}body #team .tm-bar{background:rgba(255,255,255,.14)}
+body #team .lb{border-collapse:separate;border-spacing:0 5px}body #team .lb td{border:0;background:rgba(255,255,255,.05)}body #team .lb td:first-child{border-radius:14px 0 0 14px}body #team .lb td:last-child{border-radius:0 14px 14px 0}body #team .lb tbody tr:hover td{background:rgba(255,255,255,.11)}
+
+body #crm .seg{overflow-x:auto;border:0}
+body #crm .kcol{flex-basis:244px;padding:16px 14px}body #crm .kcol.has{box-shadow:inset 0 0 0 .75px rgba(255,200,170,.3),inset 1.2px 1.2px .6px -.4px rgba(255,235,220,.95),inset -1.2px -1.2px .6px -.4px rgba(255,255,255,.5),0 18px 34px -22px rgba(0,0,0,.7)}body #crm .kcol.over{background:rgba(255,120,70,.25)}
+body #crm .kcol h4{font:500 13px var(--sans);color:var(--ink2)}body #crm .kcol .cv,body #crm .kempty,body #crm .grp,body #crm .row.h,body #crm .drawer h5,body #crm .fg label,body #crm .act i,body #crm .card .meta{font:500 12px var(--sans)}body #crm .track text.sn{font:500 11px var(--sans)}
+body #crm .kcol .cv{height:16px}body #crm .kcol.has h4 b,body #crm .card .val{text-shadow:none}body #crm .kbar i,body #crm .gr .gv i{box-shadow:none}
+body #crm .card,body #crm .gr{border:0;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.06));box-shadow:inset 0 0 0 .75px rgba(255,255,255,.17),inset 1px 1px .6px -.4px rgba(255,255,255,.75),0 10px 20px -14px rgba(0,0,0,.7)}
+body #crm .card:hover,body #crm .gr:hover{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.1))}body #crm .card::before{display:none}body #crm .gr.top{background:linear-gradient(160deg,rgba(255,170,100,.34),rgba(255,120,70,.12))}
+body #crm .orb{font:500 11px var(--sans);box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 4px 10px -4px rgba(0,0,0,.6)}
+body #crm .row{border:0;border-radius:16px;background:rgba(255,255,255,.05);margin-bottom:5px;padding:11px 14px}body #crm .row:hover{background:rgba(255,255,255,.12);box-shadow:none;transform:none}body #crm .row.h{background:none;margin:0}
+body #crm .pill{border:0;background:rgba(255,120,70,.22);box-shadow:inset 0 0 0 .75px rgba(255,190,160,.4)}body #crm .tag{font:500 11.5px var(--sans);padding:3px 9px;border:0;background:rgba(255,255,255,.09)}body #crm .tag.hot{background:rgba(255,140,70,.25)}
+body #crm .chips button{font:500 12.5px var(--sans);border:0;padding:8px 14px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.18)}body #crm .chips button.on{background:rgba(255,255,255,.24);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.3),inset 1.2px 1.2px .8px -.5px #fff}
+body #crm .box{border:0;border-radius:20px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .75px rgba(255,255,255,.15)}body #crm .act{border-left-color:rgba(255,255,255,.25)}
+body #crm .shade{background:rgba(4,10,15,.4);backdrop-filter:none}
+body #crm .drawer{top:18px;right:18px;bottom:18px;width:min(600px,calc(100vw - 36px));border:0;border-radius:36px;background:rgba(9,18,26,.74);backdrop-filter:blur(9px) saturate(1.5);-webkit-backdrop-filter:blur(9px) saturate(1.5);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent;
+  box-shadow:inset 0 0 0 .75px rgba(255,255,255,.25),inset 1.6px 1.6px 1px -.5px #fff,inset -1.6px -1.6px 1px -.5px rgba(255,255,255,.7),0 40px 90px -30px #000}
+body #crm .drawer h2{font-size:27px;letter-spacing:-.03em}
+@media (max-width:900px){body #crm .drawer{top:8px;right:8px;bottom:8px;width:calc(100vw - 16px);border-radius:28px}}
