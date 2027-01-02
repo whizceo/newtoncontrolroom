@@ -135,7 +135,7 @@ const TXCITY = (() => {
         <div class="ft hud">Drag to look around · the city is an illustration, the numbers are real</div>`);
       const box = o.querySelector('.pins'), pin = (html, at, id) => { const e = document.createElement('div'); e.className = 'pin' + (id ? ' go' : ''); e.innerHTML = html + arrow; if (id) e.dataset.o = id; box.append(e); g.pins.push({el: e, at}) };
       const top = t => [t.position.x, t.userData.h + 7, t.position.z]; if (here.length) g.towers.slice(0, innerWidth < 900 ? 2 : 4).forEach(t => pin(`${esc(who(t.userData.L.d))}<small>${money(+t.userData.L.d.value_estimate)}</small>`, top(t), t.userData.L.d.contacts.id)); else pin(`${esc(name)}<small>${fmt(n)} owner businesses</small>`, top(g.towers.reduce((a, b) => b.userData.h > a.userData.h ? b : a)));
-      if (innerWidth >= 900) { const P = [[-57, 13, 12], [43,12,24], [54, 44, -74]]; rows.filter(x => x[1]).forEach(([l, v], i) => pin(`${l}<small>${fmt(v)}</small>`, P[i])) }
+      if (innerWidth >= 900) { const P = [[-57, 13, 12], [36,11,28], [54, 44, -74]]; rows.filter(x => x[1]).forEach(([l, v], i) => pin(`${l}<small>${fmt(v)}</small>`, P[i])) }
       o.querySelector('.out').onclick = () => back(); o.onclick = e => { const h = e.target.closest('[data-hop]'), c = e.target.closest('[data-o]'); if (h && !h.classList.contains('on')) back(h.dataset.hop); if (c && CRM.openContact) { const id = c.dataset.o; back(); setTimeout(() => CRM.openContact(id), still ? 50 : 1650) } };
       g.onland = () => { o.classList.add('land'); o.querySelector('.out').focus({preventScroll: true}) };
     } catch (e) { console.error(e); kill() }
