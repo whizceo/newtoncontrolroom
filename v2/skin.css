@@ -224,3 +224,16 @@ h1{font-size:40px;line-height:1}.ph h3{font-size:17px}
 @media (max-width:900px){.side .nav{min-width:0;height:54px;align-items:center}.side .nav a{flex:1 1 0;min-width:0;height:54px;padding:0;justify-content:center}.side .nav a.on{flex:1.9 1 0}.side .nav a .nl{display:none}.side .nav a.on .nl{display:block}.side .nav a .d{right:calc(50% - 17px)}}
 @media (max-width:900px){body #team .tag{padding:4px 8px}body #team .tag i{display:none}.ltags .no{opacity:.75}}
 @media (max-width:900px){body #team .tag{font-size:11.5px}}
+
+/* ================= third edition: flat, clear glass over the photo ================= */
+.app{perspective:none}.main,.side{transform:none}
+#view{position:relative;isolation:isolate}
+#sheets{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;display:block}
+#view .glass{transform:none!important;animation-name:sheetin}
+@keyframes sheetin{from{opacity:0}}
+/* floating sheets over page content: clear too, a darker tint keeps the words apart instead of a blur */
+.gate form{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(10,8,8,.5)}
+.lhud{background:rgba(12,8,7,.84);backdrop-filter:none;-webkit-backdrop-filter:none}
+body #team .det,body #crm .drawer{background:rgba(12,8,7,.88);backdrop-filter:none;-webkit-backdrop-filter:none}
+body #team .tag{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(12,8,7,.58)}
+@media (max-width:900px){.side{background:rgba(12,8,7,.84);backdrop-filter:none;-webkit-backdrop-filter:none}}

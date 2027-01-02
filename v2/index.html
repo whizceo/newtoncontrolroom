@@ -295,15 +295,15 @@ svg text.big{font-family:var(--sans);font-weight:300;fill:#fff}
 .gate.shake form{animation:sh .35s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
-<link rel="stylesheet" href="skin.css?v=20270102l">
+<link rel="stylesheet" href="skin.css?v=20270102m">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>let TICKET = null; { const m = location.hash.match(/^#([a-z]*)&k=([\w-]+)$/); if (m) { TICKET = m[2]; history.replaceState(null, '', location.pathname + location.search + '#' + m[1]) } }</script>
-<script src="lots.js?v=20270102l"></script>
-<script src="crm.js?v=20270102l"></script>
+<script src="lots.js?v=20270102m"></script>
+<script src="crm.js?v=20270102m"></script>
 <script src="mascots.js?v=1"></script>
-<script src="team.js?v=20270102l"></script>
+<script src="team.js?v=20270102m"></script>
 </head>
 <body class="locked">
 <div class="gate" id="gate"><form id="gf" autocomplete="on" onsubmit="return false">
@@ -854,15 +854,13 @@ function chrome() {
 /* pointer: glass spotlight, KPI tilt, tooltips */
 document.addEventListener('pointermove', e => {
   const c = e.target.closest && e.target.closest('.glass');
-  if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    if (c.classList.contains('tilt')) { const px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5; c.style.transform = `perspective(900px) rotateX(${-py * 3}deg) rotateY(${px * 4}deg)` } }
+  if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
   const t = e.target.closest && e.target.closest('[data-tip]'), tip = $('#tip');
   if (!t) { tip.style.opacity = 0; return }
   tip.innerHTML = t.dataset.tip; tip.style.opacity = 1;
   let x = e.clientX + 14, y = e.clientY + 16; if (x + tip.offsetWidth > innerWidth - 8) x = e.clientX - tip.offsetWidth - 14; if (y + tip.offsetHeight > innerHeight - 8) y = e.clientY - tip.offsetHeight - 12;
   tip.style.transform = `translate(${x}px,${y}px)`;
 });
-document.addEventListener('pointerout', e => { const c = e.target.closest && e.target.closest('.tilt'); if (c && !c.contains(e.relatedTarget)) c.style.transform = '' });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => CUR && CUR(), 150) });
 addEventListener('hashchange', route);
 
@@ -891,6 +889,6 @@ if (location.hostname === 'localhost') fetch('../data.json').then(r => r.json())
   });
 }).catch(e => { $('#gn').textContent = 'Could not load data · ' + e.message });
 </script>
-<script src="glass.js?v=20270102l"></script>
+<script src="glass.js?v=20270102m"></script>
 </body>
 </html>
