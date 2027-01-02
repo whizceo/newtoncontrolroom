@@ -14,9 +14,15 @@ const TEAM = (() => {
     dex:   {shirt: 0xb85a1e, under: 0xf3efeb, pants: 0x1c1a19, shoe: 0xefe6da, hair: 0x141212, glasses: true, beard: true, cup: true},
     jada:  {shirt: 0x8f1c08, under: 0xffc38a, pants: 0xf3efeb, shoe: 0x1a1817, hair: 0x120e0e, style: 'long', glasses: false},
     ray:   {shirt: 0x8e8882, under: 0x1c1a19, pants: 0x2b2725, shoe: 0xe42b0c, hair: 0x3a2a20, glasses: true},
+    cora:  {shirt: 0xe42b0c, under: 0xf3efeb, pants: 0x141212, shoe: 0x141212, hair: 0x1b1515, style: 'bob', glasses: true},
+    scout: {shirt: 0xf3efeb, under: 0xb85a1e, pants: 0x2a2523, shoe: 0x1a1817, hair: 0x6b4a2e, style: 'bun', glasses: true},
+    echo:  {shirt: 0xff8a3d, under: 0x1c1a19, pants: 0x55504c, shoe: 0xefe6da, hair: 0x141212, style: 'long'},
+    argo:  {shirt: 0x55504c, under: 0xffc38a, pants: 0x1c1a19, shoe: 0xefe6da, hair: 0x2a1c16, beard: true},
+    noah:  {shirt: 0xb9b0a7, under: 0xffc38a, pants: 0x8e8882, shoe: 0x141212, hair: 0x3a2a20, glasses: true, beard: true},
   };
-  const TARGET = {reply: .10, book: .03};   // score = 50% reply rate vs 10% + 50% calls booked vs 3% of emails
-  let sb = null, A = [], S = {}, DESK = {}, EV = [], evolv = false, sel = null, three = null;
+  const TARGET = {reply: .10, book: .03};   // score = 50% answers vs 10% of emails + 50% calls won vs 3% of emails
+  const LATER = ['tess', 'milo', 'dex', 'jada', 'ray'];   // planned, not needed now: one line at the bottom, no desk
+  let sb = null, PLAN = [], A = [], S = {}, DESK = {}, EV = [], BOX = {}, evolv = false, sel = null, three = null;
 
   const css = `
 #team{display:grid;gap:14px}
@@ -52,8 +58,8 @@ const TEAM = (() => {
 #team .flow span{font:9.5px var(--mono);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
 #team .kg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #team .kg div{border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:rgba(255,255,255,.02)}
-#team .kg b{display:block;font:500 20px var(--sans);letter-spacing:-.01em}
-#team .kg i{font:9px var(--mono);color:var(--mute);font-style:normal;letter-spacing:.08em;text-transform:uppercase}
+#team .kg b{display:block;font:500 18px var(--sans);letter-spacing:-.02em;white-space:nowrap}
+#team .kg i{display:block;font:9px/1.35 var(--mono);margin-top:3px;color:var(--mute);font-style:normal;letter-spacing:.08em;text-transform:uppercase}
 #team .tm-ring{display:flex;gap:14px;align-items:center}
 #team .tm-ring p{font-size:12px;color:var(--ink2)}
 #team .desk{display:grid;gap:6px}
@@ -63,7 +69,7 @@ const TEAM = (() => {
 #team .ov{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 #team .ov .glass{padding:14px 16px}
 #team .ov b{display:block;font:500 26px var(--sans);letter-spacing:-.02em;margin-top:6px}
-#team .ov i{font:9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-style:normal}
+#team .ov i{display:block;font:9.5px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-style:normal}
 #team .ov p{font-size:11.5px;color:var(--mute);margin-top:2px}
 #team .roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #team .card{padding:14px 15px 13px;cursor:pointer;transition:transform .2s,border-color .2s}
@@ -75,7 +81,7 @@ const TEAM = (() => {
 #team .card .now{font-size:12px;color:var(--ink2);margin:10px 0 9px;min-height:36px}
 #team .card .mx{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-top:1px solid var(--line);padding-top:9px}
 #team .card .mx b{display:block;font:500 15px var(--sans)}
-#team .card .mx i{font:8.5px var(--mono);color:var(--mute);font-style:normal;letter-spacing:.06em;text-transform:uppercase}
+#team .card .mx i{display:block;font:8.5px/1.35 var(--mono);margin-top:2px;color:var(--mute);font-style:normal;letter-spacing:.06em;text-transform:uppercase}
 #team .tm-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.06);margin-top:10px;overflow:hidden}
 #team .tm-bar span{display:block;height:100%;background:linear-gradient(90deg,var(--sig),var(--amber));border-radius:inherit}
 #team .lb{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -105,7 +111,30 @@ const TEAM = (() => {
   const fast = a => a.id === 'flash';
   const speed = id => { const e = EV.filter(x => x.agent === id && x.kind === 'sent' && x.secs != null).sort((x, y) => x.at.localeCompare(y.at)), v = e.map(x => x.secs);
     return {e, n: v.length, avg: v.length ? v.reduce((t, x) => t + x, 0) / v.length : null, best: v.length ? Math.min(...v) : null, slow: v.length ? Math.max(...v) : null, in3: v.length ? Math.round(100 * v.filter(x => x <= GOAL).length / v.length) : null} };
-  const problems = id => EV.filter(x => x.agent === id && x.kind !== 'sent').sort((x, y) => y.at.localeCompare(x.at));
+  const problems = id => EV.filter(x => (id === 'noah' || x.agent === id) && (x.kind === 'problem' || x.kind === 'held')).sort((x, y) => y.at.localeCompare(x.at));
+  // every number of one person, from the emails really sent and the answers that came back to each of them
+  const GOOD = ['yes', 'call'], NO = ['plain_no', 'stop', 'angry', 'no_reason'];
+  const avgOf = v => v.length ? v.reduce((t, x) => t + x, 0) / v.length : null, p0 = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+  const long = x => x == null ? '—' : x < 5400 ? mmss(x) : x < 172800 ? (x / 3600).toFixed(1) + 'h' : Math.round(x / 86400) + 'd';
+  const stat = id => { const e = EV.filter(x => x.agent === id && x.kind === 'sent'), back = e.filter(x => x.replied_at), k = l => back.filter(x => l.includes(x.reply_kind)).length, secs = e.map(x => x.secs).filter(x => x != null);
+    return {e, sent: e.length, back: back.length, good: k(GOOD), calls: k(['call']), no: k(NO), later: k(['later']), owners: new Set(e.map(x => x.email || x.who)).size, avg: avgOf(secs), slow: secs.length ? Math.max(...secs) : null,
+      in24: p0(secs.filter(x => x <= 86400).length, secs.length), wait: avgOf(back.map(x => (new Date(x.replied_at) - new Date(x.at)) / 1000)), step: i => e.filter(x => x.step === i), held: problems(id).filter(x => x.kind === 'held').length, bad: problems(id).filter(x => x.kind === 'problem').length} };
+  // [label, number] for each person. The first 4 are on the card, all of them in the panel
+  const nums = a => { const q = stat(a.id), sp = speed(a.id), desk = (DESK[a.id] || []).length, inside = evolv ? [['Held for us', q.held], ['Problems', q.bad]] : [], woke = i => p0(q.step(i).filter(x => x.replied_at).length, q.step(i).length);
+    const common = [['Wrote back', q.back], ['Answer rate', p0(q.back, q.sent)], ['Positive answers', q.good], ['Positive rate', p0(q.good, q.sent)], ['Calls won', q.calls], ['Said no', q.no], ['Said later', q.later], ['Owner replies in', long(q.wait)]];
+    if (a.id === 'flash') return [['Answered', q.sent], ['Average', mmss(sp.avg)], ['In 3 min', sp.in3 == null ? '—' : sp.in3 + '%'], ['Positive rate', p0(q.good, q.sent)], ['Fastest', mmss(sp.best)], ['Slowest', mmss(sp.slow)], ...common.filter(x => x[0] !== 'Positive rate'), ...inside];
+    if (a.id === 'scout') return [['Pages sent', q.sent], ['Positive rate', p0(q.good, q.sent)], ['Calls won', q.calls], ['In 24 hours', q.in24], ['Average time', long(q.avg)], ['Slowest', long(q.slow)], ...common.filter(x => !['Positive rate', 'Calls won'].includes(x[0])), ['To prepare', desk], ...inside];
+    if (a.id === 'argo') return [['Answered', q.sent], ['Turned to yes', q.good], ['Success rate', p0(q.good, q.sent)], ['Calls won', q.calls], ['Average time', long(q.avg)], ['Owners', q.owners], ...common.filter(x => !['Positive answers', 'Positive rate', 'Calls won'].includes(x[0])), ...inside];
+    if (a.id === 'echo') return [['Emails', q.sent], ['Calls won', q.calls], ['Owners', q.owners], ['Answer rate', p0(q.back, q.sent)], ['Calls per owner', p0(new Set(q.e.filter(x => x.reply_kind === 'call').map(x => x.email)).size, q.owners)], ['Emails per owner', q.owners ? (q.sent / q.owners).toFixed(1) : '—'], ['Average time', long(q.avg)], ...common.filter(x => !['Answer rate', 'Calls won'].includes(x[0])), ...inside];
+    if (a.id === 'reva') return [['Follow-ups', q.sent], ['Woken up', q.back], ['Wake-up rate', p0(q.back, q.sent)], ['Calls won', q.calls], ['After 1st', woke(1)], ['After 2nd', woke(2)], ['After 3rd', woke(3)], ['Owners', q.owners], ...common.filter(x => !['Wrote back', 'Answer rate', 'Calls won'].includes(x[0])), ...inside];
+    if (a.id === 'nadia') return [['Notes sent', q.sent], ['On her list', desk], ['Woken up', q.good], ['Calls won', q.calls], ['Wake-up rate', p0(q.good, q.owners)], ...common.filter(x => !['Positive answers', 'Calls won', 'Positive rate'].includes(x[0])), ...inside];
+    if (a.id === 'cora') { const so = EV.filter(x => x.kind === 'sorted'), all = EV.filter(x => x.kind === 'sent' && x.replied_at), src = evolv ? so.map(x => x.reason) : all.map(x => x.reply_kind), c = l => src.filter(x => l.includes(x)).length, v = so.map(x => x.secs).filter(x => x != null);
+      return [[evolv ? 'Replies sorted' : 'Replies read', src.length], ['Positive', c(GOOD)], ['Calls won', c(['call'])], ['Said no', c(NO)], ['Said later', c(['later'])], ...(evolv ? [['Out of office', c(['away'])], ['Needed us', c(['person'])], ['Average time', long(avgOf(v))], ['Slowest', long(v.length ? Math.max(...v) : null)]] : [])] }
+    if (a.id === 'noah') { const P = problems('noah'), wk = Date.now() - 7 * 864e5, top = Object.entries(P.reduce((t, x) => (t[x.agent] = (t[x.agent] || 0) + 1, t), {})).sort((x, y) => y[1] - x[1])[0];
+      return [['Caught', P.length], ['Problems', P.filter(x => x.kind === 'problem').length], ['Held for us', P.filter(x => x.kind === 'held').length], ['Last 7 days', P.filter(x => new Date(x.at) > wk).length], ['Most from', top ? top[0].toUpperCase() : '—'], ['Last one', P[0] ? day(P[0].at) : '—']] }
+    return [['Sent', q.sent], ['Wrote back', q.back], ['Calls won', q.calls], ['Desk', desk]] };
+  const grid = l => `<div class="kg">${l.map(([k, v]) => `<div><b>${esc(typeof v === 'number' ? n(v) : v)}</b><i>${esc(k)}</i></div>`).join('')}</div>`;
+  const KIND = {yes: 'positive', call: 'wants a call', later: 'not now', no_reason: 'no, with a reason', plain_no: 'no', stop: 'asked to stop', angry: 'angry', away: 'out of office', person: 'needs a person'};
   const day = iso => new Date(iso).toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
   const speedChart = e => { const r = e.slice(-20), top = Math.max(240, Math.min(900, ...[Math.max(0, ...r.map(x => x.secs))])), y = v => 96 - 84 * Math.min(v, top) / top, w = 252 / Math.max(8, r.length);
     return `<svg viewBox="0 0 300 116" width="100%" role="img" aria-label="Seconds from the owner's message to the answer, last ${r.length} answers">
@@ -120,6 +149,9 @@ const TEAM = (() => {
     const since14 = new Date(Date.now() - 14 * 864e5).toISOString(), c = 'id,full_name,first_name,last_name,email,company';
     const {data: {session}} = await sb.auth.getSession();
     evolv = session?.user?.email === 'info@evolv.one';   // problems: the database returns them to this login only
+    // conversations run by CORA: the database returns them to info@ only
+    const cv = evolv ? (await sb.from('agent_convos').select('owner,who,box,stage,last_in_at').limit(2000)).data || [] : [];
+    BOX = {}; cv.forEach(x => { BOX[x.box] = (BOX[x.box] || 0) + 1 });
     const [ag, fu, wt, dl, nu, ns, ev] = await Promise.all([
       sb.from('agents').select('*').order('sort'),
       sb.from('followups').select('agent,status,step,due_at,sent_at,opened_at,replied_at,booked_at,contact_id').limit(10000),
@@ -127,18 +159,18 @@ const TEAM = (() => {
       sb.from('deals').select(`stage,updated_at,contacts(${c},last_inbound_at,last_outbound_at,tags)`).eq('pipeline', 'seller').is('lost_reason', null),
       sb.from('contacts').select(c).contains('tags', ['nurture']).limit(500),
       sb.from('activities').select(`at,contacts(${c})`).eq('type', 'no_show').gte('at', since14),
-      sb.from('agent_events').select('agent,kind,who,at,secs,reason').order('at', {ascending: false}).limit(1000),
+      sb.from('agent_events').select('agent,kind,who,email,at,secs,reason,replied_at,reply_kind,mode,step').order('at', {ascending: false}).limit(1000),
     ]);
     const err = [ag, fu, wt, dl, nu, ns, ev].find(r => r.error);
     if (err) throw new Error(err.error.message);
-    A = ag.data; EV = ev.data;
+    PLAN = ag.data.filter(a => LATER.includes(a.id)); A = ag.data.filter(a => !LATER.includes(a.id) && (evolv || a.id !== 'noah')); EV = ev.data;   // NOAH's work is internal
     S = Object.fromEntries(A.map(a => [a.id, {sent: 0, opened: 0, replies: 0, booked: 0, queued: 0, days: Array(30).fill(0)}]));
     for (const f of fu.data) { const s = S[f.agent]; if (!s) continue;
       if (f.status === 'queued' || f.status === 'approved') s.queued++;
       if (f.sent_at) { s.sent++; const d = Math.floor((Date.now() - new Date(f.sent_at)) / 864e5); if (d < 30) s.days[29 - d]++ }
       if (f.opened_at) s.opened++; if (f.replied_at) s.replies++; if (f.booked_at) s.booked++ }
     for (const e of EV) if (e.kind === 'sent' && S[e.agent]) { const s = S[e.agent]; s.sent++; const d = Math.floor((Date.now() - new Date(e.at)) / 864e5); if (d < 30) s.days[29 - d]++ }
-    A.forEach(a => S[a.id].score = fast(a) ? speed(a.id).in3 : score(S[a.id]));
+    A.forEach(a => { const s = S[a.id], q = stat(a.id); s.replies += q.back; s.booked += q.calls; s.good = q.good; s.score = fast(a) ? speed(a.id).in3 : ['cora', 'noah'].includes(a.id) ? null : score(s) });
     // FLASH only answers a reply in its first 15 minutes, so older ones are never on his desk (they stay in Pipeline / Overview)
     // who is on each desk right now — straight from the CRM, whatever the agent's switch says
     const deals = dl.data.filter(d => d.contacts && !(d.contacts.tags || []).includes('not_interested')), at = st => deals.filter(d => st.includes(d.stage));
@@ -154,12 +186,16 @@ const TEAM = (() => {
       jada: at(['Listing Agreement Signed', 'Listing Live']).map(d => ({c: d.contacts, w: d.stage === 'Listing Live' ? 'listing live' : 'signed'})),
       ray: [],
     };
+    for (const id of ['scout', 'echo', 'argo', 'reva', 'nadia']) if (evolv) DESK[id] = cv.filter(x => x.stage === id).map(x => ({c: {id: x.owner, full_name: x.who || x.owner, email: x.owner}, w: 'since ' + ago(x.last_in_at)}));
   }
   const nowLine = a => { const d = DESK[a.id] || [];
     if (a.id === 'ray') return 'Starts when Issac has a business phone line.';
+    if (a.id === 'cora') return 'Reads every reply and gives it to the right person.';
+    if (a.id === 'noah') return 'Watches everyone. Writes to us when something goes wrong.';
     const one = d.length === 1, what = {flash: one ? 'owner waiting for an answer' : 'owners waiting for an answer', reva: one ? 'owner gone quiet' : 'owners gone quiet',
       nadia: one ? 'owner on "not now"' : 'owners on "not now"', tess: one ? 'call to confirm' : 'calls to confirm', milo: one ? 'missed call to rebook' : 'missed calls to rebook',
-      dex: one ? 'deal waiting on documents' : 'deals waiting on documents', jada: one ? 'signed owner to thank' : 'signed owners to thank'}[a.id];
+      dex: one ? 'deal waiting on documents' : 'deals waiting on documents', jada: one ? 'signed owner to thank' : 'signed owners to thank',
+      scout: one ? 'estimate to prepare' : 'estimates to prepare', echo: one ? 'owner in conversation' : 'owners in conversation', argo: one ? 'concern to answer' : 'concerns to answer'}[a.id];
     return d.length ? `${d.length} ${what}${a.active ? '' : ' · on hold until switched on'}` : 'Nothing on the desk right now.' };
 
   /* ---------- page ---------- */
@@ -167,8 +203,8 @@ const TEAM = (() => {
     sb = client; sel = null;
     v.innerHTML = '<div class="hint">Loading the team…</div>';
     try { await load() } catch (e) { v.innerHTML = `<div class="err">Team failed to load · ${esc(e.message)}</div>`; return }
-    const tot = A.reduce((t, a) => { const s = S[a.id]; t.sent += s.sent; t.rep += s.replies; t.bk += s.booked; t.q += s.queued; if (!fast(a)) t.fu += s.sent; return t }, {sent: 0, rep: 0, bk: 0, q: 0, fu: 0});
-    const on = A.filter(a => a.active).length, desk = new Set(Object.values(DESK).flat().map(x => x.c.id)).size, ts = score({sent: tot.fu, replies: tot.rep, booked: tot.bk});
+    const tot = A.reduce((t, a) => { const s = S[a.id]; t.sent += s.sent; t.rep += s.replies; t.bk += s.booked; t.good += s.good || 0; t.q += s.queued; if (!fast(a)) t.fu += s.sent; return t }, {sent: 0, rep: 0, bk: 0, q: 0, fu: 0, good: 0});
+    const sp = speed('flash'), on = A.filter(a => a.active).length, desk = new Set(Object.values(DESK).flat().map(x => x.c.id)).size, ts = score({sent: tot.fu, replies: tot.rep, booked: tot.bk});
     const rank = [...A].sort((a, b) => (S[b.id].score ?? -1) - (S[a.id].score ?? -1) || S[b.id].sent - S[a.id].sent || a.sort - b.sort);
     v.innerHTML = `<style>${css}</style><div id="team">
       <div class="stage" id="t-stage"><canvas id="t-cv"></canvas><div id="t-tags"></div>
@@ -176,36 +212,37 @@ const TEAM = (() => {
         <div class="hint2">Click anyone to see how they're doing · drag to look around</div>
         <aside class="det" id="t-det"></aside></div>
       <div class="ov">
-        ${[['Team', A.length, 'follow-up staff'], ['Working', on + ' / ' + A.length, on ? 'switched on' : 'ready, waiting for go-live'], ['On their desks', desk, 'owners they would handle now'],
-          ['Emails sent', n(tot.sent), tot.q ? n(tot.q) + ' waiting for approval' : 'all time'], ['Replies', n(tot.rep), pct(tot.rep, tot.fu) + ' reply rate'],
-          ['Calls booked', n(tot.bk), ts == null ? 'team score starts with the first email' : 'team score ' + ts + ' / 100']]
+        ${[['Working', on + ' / ' + A.length, on === A.length ? 'everyone is on' : on + ' on, the others ready'], ['Speed to answer', mmss(sp.avg), 'FLASH, average · goal 3 min'], ['Emails sent', n(tot.sent), 'by the whole team'],
+          ['Wrote back', n(tot.rep), pct(tot.rep, tot.sent) + ' of emails'], ['Positive answers', n(tot.good), pct(tot.good, tot.sent) + ' of emails'], ['Calls won', n(tot.bk), 'owners who want to talk']]
           .map(([k, b, p], i) => `<section class="glass${i === 5 ? ' kpi accent' : ''}" style="min-height:0"><i>${k}</i><b>${b}</b><p>${p}</p></section>`).join('')}
+        ${evolv ? [['Interested', 'interested', 'owners in conversation'], ['Maybe later', 'maybe', 'to write again one day'], ['Out of office', 'out_of_office', 'to write when they are back'], ['Archive', 'not_interested', 'kept, never written again']]
+          .map(([k, b, p]) => `<section class="glass" style="min-height:0"><i>${k} · internal</i><b>${BOX[b] || 0}</b><p>${p}</p></section>`).join('') : ''}
       </div>
       <div class="roster">${A.map(a => { const s = S[a.id], L = LOOK[a.id] || {};
         return `<section class="glass card" data-a="${a.id}"><div class="ct"><div class="av" style="background:${hex(L.shirt || 0xe42b0c)}">${esc(a.name[0])}</div>
           <div><h4>${esc(a.name)}</h4><div class="rl">${esc(a.role)}</div></div><div style="margin-left:auto">${ring(s.score, 40)}</div></div>
           <div class="now">${esc(nowLine(a))}</div>
-          ${fast(a) ? (q => `<div class="mx"><div><b>${q.n}</b><i>Answered</i></div><div><b>${mmss(q.avg)}</b><i>Average</i></div><div><b>${q.in3 == null ? '—' : q.in3 + '%'}</b><i>In 3 min</i></div>${evolv ? `<div><b>${problems(a.id).length}</b><i>Problems</i></div>` : `<div><b>${(DESK[a.id] || []).length}</b><i>Desk</i></div>`}</div>`)(speed(a.id)) : `<div class="mx"><div><b>${n(s.sent)}</b><i>Sent</i></div><div><b>${n(s.replies)}</b><i>Replies</i></div><div><b>${n(s.booked)}</b><i>Calls</i></div><div><b>${(DESK[a.id] || []).length}</b><i>Desk</i></div></div>`}
+          <div class="mx">${nums(a).slice(0, 4).map(([k, v]) => `<div><b>${esc(typeof v === 'number' ? n(v) : v)}</b><i>${esc(k)}</i></div>`).join('')}</div>
           <div class="tm-bar"><span style="width:${s.score || 0}%"></span></div></section>` }).join('')}</div>
       <section class="glass panel" style="padding:16px 18px"><h3 style="font-weight:500;margin-bottom:4px">Performance ranking</h3>
-        <p class="tn" style="margin-bottom:12px">Score out of 100: half reply rate (goal 10%), half calls booked (goal 3% of emails). Starts with each person's first email. FLASH is scored on speed: answers sent within 3 minutes.</p>
-        <div style="overflow-x:auto"><table class="lb"><thead><tr><th>#</th><th>Person</th><th class="hm">On desk</th><th>Sent</th><th class="hm">Opened</th><th>Replies</th><th class="hm">Reply rate</th><th>Calls</th><th>Score</th></tr></thead>
-        <tbody>${rank.map((a, i) => { const s = S[a.id];
-          return `<tr data-a="${a.id}"><td>${s.score == null ? '—' : i + 1}</td><td><b>${esc(a.name)}</b> <span style="color:var(--mute)">· ${esc(a.role)}</span></td><td class="hm">${(DESK[a.id] || []).length}</td>
-            <td>${n(s.sent)}</td><td class="hm">${n(s.opened)}</td><td>${fast(a) ? '—' : n(s.replies)}</td><td class="hm">${fast(a) ? '—' : pct(s.replies, s.sent)}</td><td>${fast(a) ? '—' : n(s.booked)}</td><td>${s.score ?? '—'}</td></tr>` }).join('')}</tbody></table></div></section>
+        <p class="tn" style="margin-bottom:12px">Score out of 100: half owners who write back (goal 10% of emails), half calls won (goal 3%). Starts with each person's first email. FLASH is scored on speed: answers sent within 3 minutes. CORA${evolv ? ' and NOAH write' : ' writes'} to no owner, so no score.</p>
+        <div style="overflow-x:auto"><table class="lb"><thead><tr><th>#</th><th>Person</th><th>Sent</th><th class="hm">Wrote back</th><th class="hm">Answer rate</th><th>Positive</th><th class="hm">Positive rate</th><th>Calls</th><th>Score</th></tr></thead>
+        <tbody>${rank.map((a, i) => { const s = S[a.id], no = ['cora', 'noah'].includes(a.id), x = v => no ? '—' : v;
+          return `<tr data-a="${a.id}"><td>${s.score == null ? '—' : i + 1}</td><td><b>${esc(a.name)}</b> <span style="color:var(--mute)">· ${esc(a.role)}</span></td><td>${x(n(s.sent))}</td><td class="hm">${x(n(s.replies))}</td><td class="hm">${x(pct(s.replies, s.sent))}</td><td>${x(n(s.good))}</td><td class="hm">${x(pct(s.good, s.sent))}</td><td>${x(n(s.booked))}</td><td>${s.score ?? '—'}</td></tr>` }).join('')}</tbody></table></div></section>
+      ${PLAN.length ? `<p class="tn">Planned, not needed now: ${PLAN.map(a => esc(a.name) + ' (' + esc(a.role.toLowerCase()) + ')').join(' · ')}</p>` : ''}
     </div>`;
     v.querySelectorAll('[data-a]').forEach(e => e.onclick = () => { focus(e.dataset.a); document.getElementById('t-stage').scrollIntoView({behavior: 'smooth', block: 'start'}) });
     await world();
   }
 
-  function speedBlock(a) {
-    const q = speed(a.id), p = problems(a.id), bad = p.filter(x => x.kind === 'problem'), held = p.length - bad.length;
-    return `<div class="k">How fast he answers</div>
-      <div class="tm-ring">${ring(q.in3)}<p>${q.n ? `${q.in3}% of answers went out within 3 minutes of the owner writing.` : 'Starts with his first answer.'}</p></div>
-      ${q.n ? speedChart(q.e) : ''}
-      <div class="kg" style="margin-top:12px"><div><b>${q.n}</b><i>Answered</i></div><div><b>${mmss(q.avg)}</b><i>Average</i></div><div><b>${mmss(q.best)}</b><i>Fastest</i></div>
-        <div><b>${mmss(q.slow)}</b><i>Slowest</i></div>${evolv ? `<div><b>${bad.length}</b><i>Problems</i></div><div><b>${held}</b><i>Left to us</i></div>` : ''}</div>
-      ${evolv ? `<div class="k">Problems · only Evolv sees this</div><div class="desk">${p.length ? p.slice(0, 10).map(x => `<div><span>${esc(x.who || 'Everyone')}<br><small style="color:var(--mute)">${esc(x.reason || '')}</small></span><em>${day(x.at)}</em></div>`).join('') : '<p class="none">None so far.</p>'}</div>` : ''}`;
+  function perf(a) {
+    const q = speed(a.id), s = S[a.id], st = stat(a.id), no = ['cora', 'noah'].includes(a.id), p = problems(a.id), who = x => esc(x.who || 'Everyone');
+    const head = fast(a) ? `<div class="k">How fast he answers</div><div class="tm-ring">${ring(q.in3)}<p>${q.n ? `${q.in3}% of answers went out within 3 minutes of the owner writing.` : 'Starts with his first answer.'}</p></div>${q.n ? speedChart(q.e) : ''}<div style="height:12px"></div>`
+      : `<div class="k">Numbers</div>${no ? '' : `<div class="tm-ring" style="margin-bottom:12px">${ring(s.score)}<p>${s.score == null ? 'No emails yet. The score starts with the first one.' : `${pct(s.replies, s.sent)} of emails got an answer (goal 10%) · ${pct(s.booked, s.sent)} became a call (goal 3%).`}</p></div>`}`;
+    const last = a.id === 'cora' ? EV.filter(x => x.kind === 'sorted').slice(0, 8).map(x => ({x, t: KIND[x.reason] || x.reason, at: x.at})) : st.e.filter(x => x.replied_at).sort((x, y) => y.replied_at.localeCompare(x.replied_at)).slice(0, 8).map(x => ({x, t: KIND[x.reply_kind] || 'answered', at: x.replied_at}));
+    return head + grid(nums(a))
+      + (a.id === 'noah' || (a.id === 'cora' && !evolv) ? '' : `<div class="k">${a.id === 'cora' ? 'Last replies she sorted' : 'Last answers to ' + esc(a.name)}</div><div class="desk">${last.length ? last.map(({x, t, at}) => `<div><span>${who(x)}<br><small style="color:var(--mute)">${esc(t)}</small></span><em>${day(at)}</em></div>`).join('') : '<p class="none">None yet.</p>'}</div>`)
+      + (evolv && a.id !== 'cora' ? `<div class="k">${a.id === 'noah' ? 'What he caught' : 'Problems'} · only Evolv sees this</div><div class="desk">${p.length ? p.slice(0, 10).map(x => `<div><span>${a.id === 'noah' ? esc((x.agent || '').toUpperCase()) + ' · ' : ''}${who(x)}<br><small style="color:var(--mute)">${esc(x.reason || '')}</small></span><em>${day(x.at)}</em></div>`).join('') : '<p class="none">None so far.</p>'}</div>` : '');
   }
 
   function detail(a) {
@@ -216,14 +253,11 @@ const TEAM = (() => {
       <p class="job">${esc(a.job)}</p>
       <div class="k">How they work</div>
       <div class="flow"><span>Starts</span><div>${esc(a.trigger)}</div><span>Sends</span><div>${esc(a.cadence || '—')}</div><span>Stops</span><div>${esc(a.stops)}</div></div>
-      ${fast(a) ? speedBlock(a) : `      <div class="k">Performance</div>
-      <div class="tm-ring">${ring(s.score)}<p>${s.score == null ? (a.active ? 'Score appears after the first email.' : 'No emails yet: switched off. Score appears after the first email.') : `Reply rate ${pct(s.replies, s.sent)} (goal 10%) · calls booked ${pct(s.booked, s.sent)} of emails (goal 3%).`}</p></div>
-      <div class="kg" style="margin-top:12px"><div><b>${n(s.sent)}</b><i>Sent</i></div><div><b>${pct(s.opened, s.sent)}</b><i>Opened</i></div><div><b>${n(s.replies)}</b><i>Replies</i></div>
-        <div><b>${pct(s.replies, s.sent)}</b><i>Reply rate</i></div><div><b>${n(s.booked)}</b><i>Calls booked</i></div><div><b>${n(s.queued)}</b><i>To approve</i></div></div>
-      <div class="k">Emails sent · last 30 days</div>${spark}`}
-      <div class="k">On the desk now · ${d.length}</div>
+      ${perf(a)}
+      ${['cora', 'noah'].includes(a.id) ? '' : `<div class="k">Emails sent · last 30 days</div>${spark}`}
+      ${['cora', 'noah'].includes(a.id) ? '' : `<div class="k">On the desk now · ${d.length}</div>
       <div class="desk">${d.length ? d.slice(0, 12).map(x => `<div><span>${esc(cname(x.c))}</span><em>${esc(x.w)}</em></div>`).join('') + (d.length > 12 ? `<p class="none">+ ${d.length - 12} more</p>` : '')
-        : `<p class="none">${a.id === 'ray' ? 'Starts with the phone line.' : 'Nobody right now.'}</p>`}</div>`;
+        : `<p class="none">${a.id === 'ray' ? 'Starts with the phone line.' : 'Nobody right now.'}</p>`}</div>`}`;
   }
 
   /* ---------- 3D office ---------- */
@@ -278,8 +312,8 @@ const TEAM = (() => {
     box(3.4, .55, 1.1, M(0x2c2523), -11, .45, -1.8); box(3.4, .8, .3, M(0x2c2523), -11, .95, -2.25); box(1.2, .25, .5, M(0xe42b0c), -11.6, .85, -1.75);
     box(2.6, 1.1, .8, M(0x231d1b), 11.2, .55, -6.6); cyl(.2, .2, .45, 8, M(0x8e8882, {metalness: .5, roughness: .3}), 10.6, 1.33, -6.6);
 
-    // desks: 2 rows of 4
-    const ids = A.map(a => a.id), spots = ids.map((_, i) => ({x: -6.6 + (i % 4) * 4.4, z: i < 4 ? -3.2 : 1.6}));
+    // desks: rows of 4
+    const ids = A.map(a => a.id), spots = ids.map((_, i) => ({x: -6.6 + (i % 4) * 4.4, z: -3.2 + Math.floor(i / 4) * 4.8}));
     const wood = M(0x3a2c24), leg = M(0x141212), scr = M(0x1a120e, {emissive: 0xff8a3d, emissiveIntensity: .55});
     spots.forEach(({x, z}, i) => {
       box(2.6, .1, 1.2, wood, x, 1.05, z - .55); for (const dx of [-1.2, 1.2]) box(.08, 1, 1.1, leg, x + dx, .52, z - .55);
@@ -342,10 +376,10 @@ const TEAM = (() => {
     const seat = (g, cx, cz, ry, tilt = 0) => { const c = chair(cx, cz, ry, tilt); c.add(g); g.rotation.order = 'YXZ';
       g.position.set(0, .55 - .93 * Math.cos(tilt), -.93 * Math.sin(tilt) + .02); g.rotation.x = tilt; const hip = -Math.PI / 2 - tilt; LEG(g, hip, Math.PI / 2); return hip };
     function place(id, g, x, z) {
-      if (id === 'flash') seat(g, x - .15, z + .12, Math.PI - .2);                                    // at the keyboard
+      if (['flash', 'scout', 'echo', 'argo'].includes(id)) seat(g, x - .15, z + .12, Math.PI - .2);                                    // at the keyboard
       else if (id === 'reva') { const h = seat(g, x - 1.0, z + .55, -1.2, -.12); LEG(g, h, Math.PI / 2, h + .18, Math.PI / 2 - .4, .06) }   // swivelled out, writing
       else if (id === 'nadia') { seat(g, x - 1.45, z + .2, Math.PI - .9, -.35); LEG(g, -1.92, 0, -1.86, .08, .03) }  // feet up on the desk, reading
-      else if (id === 'tess') seat(g, x - .5, z + .6, Math.PI + .6, -.08);                             // turned to the screen, tablet
+      else if (id === 'tess' || id === 'cora') seat(g, x - .5, z + .6, Math.PI + .6, -.08);                             // turned to the screen, tablet
       else if (id === 'milo') { scene.add(g); g.rotation.order = 'YXZ'; g.position.set(x + 1.0, 1.2 - .93, z - .3); g.rotation.y = 1.35;  // sitting on the desk corner
         LEG(g, -Math.PI / 2 + .2, Math.PI / 2 - .15, -Math.PI / 2 + .05, Math.PI / 2 + .25, .05) }
       else if (id === 'dex') { scene.add(g); g.position.set(x + 1.65, 0, z + .4); g.rotation.y = -2.35 }  // bringing files to his desk
@@ -364,7 +398,7 @@ const TEAM = (() => {
     tags.querySelectorAll('.tag').forEach(t => t.onclick = () => focus(t.dataset.t));
 
     // camera rig
-    const HOME = {p: new T.Vector3(0, 5.2, 12.5), t: new T.Vector3(0, 1.5, -1)};
+    const HOME = {p: A.length > 8 ? new T.Vector3(0, 8.6, 17.5) : new T.Vector3(0, 5.2, 12.5), t: A.length > 8 ? new T.Vector3(0, .6, .6) : new T.Vector3(0, 1.5, -1)};
     const cur = {p: HOME.p.clone(), t: HOME.t.clone()}, goal = {p: HOME.p.clone(), t: HOME.t.clone()};
     let yaw = 0, drag = null, hover = null;
     const ray = new T.Raycaster(), mouse = new T.Vector2();
@@ -415,7 +449,7 @@ const TEAM = (() => {
 
   // a low-poly person, ~1.8 tall, standing like the reference: one hand in a pocket, coffee in the other
   // what each person is doing at their desk (small, looping, job-related)
-  const ACT = {flash: 'type', reva: 'write', nadia: 'read', tess: 'tablet', milo: 'coffee', dex: 'files', jada: 'wave', ray: 'phone'};
+  const ACT = {flash: 'type', reva: 'write', nadia: 'read', tess: 'tablet', milo: 'coffee', dex: 'files', jada: 'wave', ray: 'phone', cora: 'tablet', scout: 'type', noah: 'files', echo: 'type', argo: 'type'};
   function act(T, M, box, cyl, g, r, l, kind, dark) {
     const U = g.userData, set = (arm, ax, az, ex, ez = 0) => { arm.a.rotation.set(ax, 0, az); arm.e.rotation.set(ex, 0, ez) };
     const hold = (arm, ax = -.35, inn = .3, ex = -1.3) => set(arm, ax, -arm.s * inn, ex);
