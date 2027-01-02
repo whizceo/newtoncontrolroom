@@ -295,15 +295,15 @@ svg text.big{font-family:var(--sans);font-weight:300;fill:#fff}
 .gate.shake form{animation:sh .35s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
-<link rel="stylesheet" href="skin.css?v=20270102p">
+<link rel="stylesheet" href="skin.css?v=20270102q">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>let TICKET = null; { const m = location.hash.match(/^#([a-z]*)&k=([\w-]+)$/); if (m) { TICKET = m[2]; history.replaceState(null, '', location.pathname + location.search + '#' + m[1]) } }</script>
-<script src="lots.js?v=20270102p"></script>
-<script src="crm.js?v=20270102p"></script>
+<script src="lots.js?v=20270102q"></script>
+<script src="crm.js?v=20270102q"></script>
 <script src="mascots.js?v=1"></script>
-<script src="team.js?v=20270102p"></script>
+<script src="team.js?v=20270102q"></script>
 </head>
 <body class="locked">
 <div class="gate" id="gate"><form id="gf" autocomplete="on" onsubmit="return false">
@@ -631,6 +631,7 @@ function feed(n) { const a = (D.ghl || {}).activity || [];
   return `<div class="feed">${a.slice(0, n).map(x => `<div class="fi"><i></i><div><div>${esc(x.text)}</div><span>${ago(x.at)}</span></div></div>`).join('')}</div>` }
 
 function pOverview() {
+  const T = pTerritory();
   const m = M(), i = D.instantly, reg = (D.list || {}).registry || {}, live = API.filter(k => D[k] && D[k].connected).length;
   const html = `<div class="g">
     ${hero({span: 8, title: 'Territory · Texas', sub: `${fmt(reg.total)} owner businesses cleared the gates`, src: 'list', body: `<div class="map" id="ov-map"></div>${mapLegend()}`, mets: [
@@ -642,6 +643,7 @@ function pOverview() {
     ${panel({span: 8, title: 'Seller journey', sub: 'Owners in play → listing signed, both channels', body: '<div class="ch" id="ov-fun" style="height:360px"></div>'})}
     <div class="s4 col">${panel({title: 'Where replies come from', sub: 'Email vs LinkedIn', body: `<div class="ch" id="ov-dn" style="height:180px"></div><div class="stats" style="margin-top:16px"><div class="stat"><span class="kl">Seller pipeline</span><b>${money(m.sVal)}</b></div><div class="stat"><span class="kl">Buyer pipeline</span><b>${money(m.dVal)}</b></div><div class="stat"><span class="kl">Owners in play</span><b>${fmt(m.inPlay)}</b></div></div>`})}
       ${panel({title: 'Sync health', sub: 'Sources feeding this room', body: `<div class="ringrow"><div class="ring" id="ov-ring"></div><div class="srcl">${['instantly', 'ghl', 'list'].map(k => `<div>${srcChip(k)}<span>${lastSync(k)}</span></div>`).join('')}</div></div>`})}</div>
+    ${T.html}
   </div>`;
   const draw = () => {
     spark($('#k1'), i.daily.map(d => d.sent)); spark($('#k2'), i.daily.map(d => d.replies), C.amber); spark($('#k3'), hrBy('requests'), C.gold);
@@ -654,7 +656,7 @@ function pOverview() {
     lines($('#ov-daily'), days(), [{label: 'Emails', vals: i.daily.map(d => d.sent), type: 'bar', color: C.sig}, {label: 'LinkedIn', vals: hrBy('requests'), type: 'bar', color: C.amber},
       {label: 'Replies', vals: i.daily.map((d, k) => (d.replies || 0) + hr[k]), axis: 'r', color: C.gold, fill: 1}]);
   };
-  return {html, draw};
+  return {html, draw: () => { draw(); T.draw() }};
 }
 
 function pEmail() {
@@ -705,23 +707,21 @@ function pTerritory() {
   const L = D.list || {}, r = L.registry || {}, ip = L.in_play || {}, u = L.universe || {}, top = Object.entries(r.by_county || {}).sort((a, b) => b[1] - a[1]);
   const ipt = sum(Object.values(ip)), dbs = L.databases || {};
   const DB = [['Business owners', 'business_owners', 'own a Texas business'], ['Property owners', 'property_owners', 'own commercial property'], ['Business + property', 'both_owners', 'own both']].filter(x => dbs[x[1]]);
-  const html = `<div class="g">
-    ${hero({span: 8, title: 'Texas owner map', sub: esc(r.gates || ''), src: 'list', body: `<div class="map big" id="tr-map"></div>${mapLegend()}`, mets: [
-      met('Registry', fmt(r.total), 'cleared all four gates', {accent: 1}), met('Counties', fmt(top.length), 'with at least one owner'), met('Top 5 counties', pctf(sum(top.slice(0, 5).map(x => x[1])), r.total, 0), 'share of the registry'), met('In play', fmt(ipt), 'owners in the live sequences')]})}
-    <div class="s4 col">${panel({cls: 'grow1', title: 'By metro', sub: 'Where the owners are', body: '<div class="ch" id="tr-metro" style="height:330px"></div>'})}
+  const html = `<div class="s12 sect" id="terr"><h2>Territory</h2><p>${esc(r.gates || '')}</p></div>
+    <div class="s12 kpis k4">${kpi('Registry', fmt(r.total), 'cleared all four gates', {accent: 1})}${kpi('Counties', fmt(top.length), 'with at least one owner')}${kpi('Top 5 counties', pctf(sum(top.slice(0, 5).map(x => x[1])), r.total, 0), 'share of the registry')}${kpi('In play', fmt(ipt), 'owners in the live sequences')}</div>
+    ${panel({span: 7, title: 'County leaderboard', sub: 'Top 15 of ' + top.length, body: hbars(top.slice(0, 15))})}
+    <div class="s5 col">${panel({cls: 'grow1', title: 'By metro', sub: 'Where the owners are', body: '<div class="ch" id="tr-metro" style="height:330px"></div>'})}
       <div class="kpis k2">${kpi('With email', fmt(L.with_email), L.with_email != null && ipt ? pctf(L.with_email, ipt, 0) + ' of in play' : '')}${kpi('With LinkedIn', fmt(L.with_linkedin), L.with_linkedin != null && ipt ? pctf(L.with_linkedin, ipt, 0) + ' of in play' : 'enrichment pending')}</div></div>
     ${DB.length ? `<div class="s12 kpis">${DB.map(([l, k, sub], i) => kpi(l, fmt(dbs[k].total), `${sub} · ${fmt(Object.keys(dbs[k].by_county).length)} counties`, {accent: !i})).join('')}</div>
     ${panel({span: 7, title: 'Owner databases by county', sub: `BigQuery snapshot · ${esc(L.databases_updated || '')} · switch the database`, body: `<div class="seg" id="db-seg">${DB.map(([l, k], i) => `<button data-k="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div><div class="map" id="db-map" style="height:420px"></div>`})}
     ${panel({span: 5, title: 'Top counties', sub: 'For the selected database', body: '<div id="db-top"></div><div class="note" id="db-note"></div>'})}` : ''}
-    ${panel({span: 5, title: 'County leaderboard', sub: 'Top 15 of ' + top.length, body: hbars(top.slice(0, 15))})}
-    <div class="s7 col">${panel({span: 6, title: 'Owner tables', sub: 'Both · business · property owners', body: `<div class="tw"><table class="tbl"><thead><tr><th>Segment</th><th class="n">Universe</th><th class="n">In play</th><th>Share in play</th></tr></thead><tbody>${[['Own business + property', 'both_owners'], ['Business owners', 'business_owners'], ['Property owners', 'property_owners']].map(([l, k]) => `<tr><td>${l}</td><td class="n">${fmt(u[k])}</td><td class="n">${fmt(ip[k])}</td><td><div style="display:flex;gap:10px;align-items:center">${bar(ip[k], ipt)}<span style="font:10.5px var(--mono);color:var(--mute)">${pctf(ip[k], ipt, 0)}</span></div></td></tr>`).join('')}</tbody></table></div>${L.note ? `<div class="note">${esc(L.note)}</div>` : ''}`})}
+    <div class="s12 col two">${panel({span: 6, title: 'Owner tables', sub: 'Both · business · property owners', body: `<div class="tw"><table class="tbl"><thead><tr><th>Segment</th><th class="n">Universe</th><th class="n">In play</th><th>Share in play</th></tr></thead><tbody>${[['Own business + property', 'both_owners'], ['Business owners', 'business_owners'], ['Property owners', 'property_owners']].map(([l, k]) => `<tr><td>${l}</td><td class="n">${fmt(u[k])}</td><td class="n">${fmt(ip[k])}</td><td><div style="display:flex;gap:10px;align-items:center">${bar(ip[k], ipt)}<span style="font:10.5px var(--mono);color:var(--mute)">${pctf(ip[k], ipt, 0)}</span></div></td></tr>`).join('')}</tbody></table></div>${L.note ? `<div class="note">${esc(L.note)}</div>` : ''}`})}
       ${panel({span: 6, title: 'Best way to reach them', sub: 'Channel available per business', body: '<div class="ch" id="tr-ch" style="height:200px"></div>'})}</div>
     ${panel({span: 4, title: 'Years trading', sub: 'His preferred band: 10–30 years', body: '<div class="ch" id="tr-age" style="height:200px"></div>'})}
     ${panel({span: 4, title: 'Fit score', sub: 'Share of ICP criteria met before enrichment', body: '<div class="ch" id="tr-match" style="height:230px"></div>'})}
     ${panel({span: 4, title: 'Sector mix', sub: 'Top 8 sectors', body: '<div class="ch" id="tr-sec" style="height:230px"></div>'})}
-  </div>`;
+`;
   const draw = () => {
-    txMap($('#tr-map'), r.by_county, {pillars: 16, labels: 6});
     const showDb = k => { const c = dbs[k].by_county, e = Object.entries(c), n = e.length;
       document.querySelectorAll('#db-seg button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
       $('#db-map').innerHTML = ''; txMap($('#db-map'), c, {pillars: Math.min(12, n), labels: Math.min(4, n)});
@@ -760,47 +760,61 @@ const CATALOG = [
   {k: 'list', logo: 'TX', name: 'Owner list', kind: 'Texas registry + BigQuery owner tables', ep: ['registry.csv → county, metro, sector aggregates', 'BigQuery owner tables → in play'],
     un: [['County map + leaderboard', d => d.list.registry && d.list.registry.by_county], ['Metro, sector, age, fit mix', d => d.list.registry && d.list.registry.by_metro], ['In-play segments', d => d.list.in_play], ['Enrichment coverage', d => d.list.with_email != null]]},
 ];
-/* hub: the room in the middle, each source wired in; light travels only on live wires */
+const LOGO = {
+  claude: [24, 'M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z'],
+  chatgpt: [24, 'M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z'],
+  kimi: [24, 'M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z'],
+  n8n: [24, 'M21.4737 5.6842c-1.1772 0-2.1663.8051-2.4468 1.8947h-2.8955c-1.235 0-2.289.893-2.492 2.111l-.1038.623a1.263 1.263 0 0 1-1.246 1.0555H11.289c-.2805-1.0896-1.2696-1.8947-2.4468-1.8947s-2.1663.8051-2.4467 1.8947H4.973c-.2805-1.0896-1.2696-1.8947-2.4468-1.8947C1.1311 9.4737 0 10.6047 0 12s1.131 2.5263 2.5263 2.5263c1.1772 0 2.1663-.8051 2.4468-1.8947h1.4223c.2804 1.0896 1.2696 1.8947 2.4467 1.8947 1.1772 0 2.1663-.8051 2.4468-1.8947h1.0008a1.263 1.263 0 0 1 1.2459 1.0555l.1038.623c.203 1.218 1.257 2.111 2.492 2.111h.3692c.2804 1.0895 1.2696 1.8947 2.4468 1.8947 1.3952 0 2.5263-1.131 2.5263-2.5263s-1.131-2.5263-2.5263-2.5263c-1.1772 0-2.1664.805-2.4468 1.8947h-.3692a1.263 1.263 0 0 1-1.246-1.0555l-.1037-.623A2.52 2.52 0 0 0 13.9607 12a2.52 2.52 0 0 0 .821-1.4794l.1038-.623a1.263 1.263 0 0 1 1.2459-1.0555h2.8955c.2805 1.0896 1.2696 1.8947 2.4468 1.8947 1.3952 0 2.5263-1.131 2.5263-2.5263s-1.131-2.5263-2.5263-2.5263m0 1.2632a1.263 1.263 0 0 1 1.2631 1.2631 1.263 1.263 0 0 1-1.2631 1.2632 1.263 1.263 0 0 1-1.2632-1.2632 1.263 1.263 0 0 1 1.2632-1.2631M2.5263 10.7368A1.263 1.263 0 0 1 3.7895 12a1.263 1.263 0 0 1-1.2632 1.2632A1.263 1.263 0 0 1 1.2632 12a1.263 1.263 0 0 1 1.2631-1.2632m6.3158 0A1.263 1.263 0 0 1 10.1053 12a1.263 1.263 0 0 1-1.2632 1.2632A1.263 1.263 0 0 1 7.579 12a1.263 1.263 0 0 1 1.2632-1.2632m10.1053 3.7895a1.263 1.263 0 0 1 1.2631 1.2632 1.263 1.263 0 0 1-1.2631 1.2631 1.263 1.263 0 0 1-1.2632-1.2631 1.263 1.263 0 0 1 1.2632-1.2632'],
+  sheets: [24, 'M11.318 12.545H7.91v-1.909h3.41v1.91zM14.728 0v6h6l-6-6zm1.363 10.636h-3.41v1.91h3.41v-1.91zm0 3.273h-3.41v1.91h3.41v-1.91zM20.727 6.5v15.864c0 .904-.732 1.636-1.636 1.636H4.909a1.636 1.636 0 0 1-1.636-1.636V1.636C3.273.732 4.005 0 4.909 0h9.318v6.5h6.5zm-3.273 2.773H6.545v7.909h10.91v-7.91zm-6.136 4.636H7.91v1.91h3.41v-1.91z'],
+  supabase: [24, 'M11.9 1.036c-.015-.986-1.26-1.41-1.874-.637L.764 12.05C-.33 13.427.65 15.455 2.409 15.455h9.579l.113 7.51c.014.985 1.259 1.408 1.873.636l9.262-11.653c1.093-1.375.113-3.403-1.645-3.403h-9.642z'],
+  bigquery: [24, 'M5.676 10.595h2.052v5.244a5.892 5.892 0 0 1-2.052-2.088v-3.156zm18.179 10.836a.504.504 0 0 1 0 .708l-1.716 1.716a.504.504 0 0 1-.708 0l-4.248-4.248a.206.206 0 0 1-.007-.007c-.02-.02-.028-.045-.043-.066a10.736 10.736 0 0 1-6.334 2.065C4.835 21.599 0 16.764 0 10.799S4.835 0 10.8 0s10.799 4.835 10.799 10.8c0 2.369-.772 4.553-2.066 6.333.025.017.052.028.074.05l4.248 4.248zm-5.028-10.632a8.015 8.015 0 1 0-8.028 8.028h.024a8.016 8.016 0 0 0 8.004-8.028zm-4.86 4.98a6.002 6.002 0 0 0 2.04-2.184v-1.764h-2.04v3.948zm-4.5.948c.442.057.887.08 1.332.072.4.025.8.025 1.2 0V7.692H9.468v9.035z'],
+  gmail: [24, 'M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z'],
+  github: [24, 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'],
+  maps: [24, 'M19.527 4.799c1.212 2.608.937 5.678-.405 8.173-1.101 2.047-2.744 3.74-4.098 5.614-.619.858-1.244 1.75-1.669 2.727-.141.325-.263.658-.383.992-.121.333-.224.673-.34 1.008-.109.314-.236.684-.627.687h-.007c-.466-.001-.579-.53-.695-.887-.284-.874-.581-1.713-1.019-2.525-.51-.944-1.145-1.817-1.79-2.671L19.527 4.799zM8.545 7.705l-3.959 4.707c.724 1.54 1.821 2.863 2.871 4.18.247.31.494.622.737.936l4.984-5.925-.029.01c-1.741.601-3.691-.291-4.392-1.987a3.377 3.377 0 0 1-.209-.716c-.063-.437-.077-.761-.004-1.198l.001-.007zM5.492 3.149l-.003.004c-1.947 2.466-2.281 5.88-1.117 8.77l4.785-5.689-.058-.05-3.607-3.035zM14.661.436l-3.838 4.563a.295.295 0 0 1 .027-.01c1.6-.551 3.403.15 4.22 1.626.176.319.323.683.377 1.045.068.446.085.773.012 1.22l-.003.016 3.836-4.561A8.382 8.382 0 0 0 14.67.439l-.009-.003zM9.466 5.868L14.162.285l-.047-.012A8.31 8.31 0 0 0 11.986 0a8.439 8.439 0 0 0-6.169 2.766l-.016.018 3.665 3.084z'],
+  linkedin: [24, 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z'],
+  instantly: [36, 'M36 18C36 27.9412 27.9412 36 18 36C8.05887 36 0 27.9412 0 18C0 8.05887 8.05887 0 18 0C27.9412 0 36 8.05887 36 18ZM8.18404 20.6015H12.9634C13.1057 20.6015 13.2099 20.7348 13.176 20.8722L10.7061 30.8934C10.6535 31.1066 10.9122 31.2559 11.0704 31.1038L27.723 15.076C27.8652 14.9394 27.7686 14.6995 27.5714 14.6995H21.7258C21.5441 14.6995 21.4418 14.4911 21.5526 14.3469L27.0263 7.24741C27.1376 7.10328 27.0348 6.89483 26.8531 6.89483H15.6498L7.9939 20.2737C7.91033 20.4198 8.01596 20.6015 8.18404 20.6015Z'],
+};
+
+const logo = (k, cls = '') => k === 'room' ? `<svg class="lgo ${cls}" viewBox="107 86 209 143"><path d="M107 157h65v65h-65zM316 93h65v64h-65zM172 86h14C232 86 258 112 273 131C286 148 296 157 316 157V229H300C255 229 230 203 214 183C201 166 193 157 172 157Z"/></svg>` : `<svg class="lgo ${cls}" viewBox="0 0 ${LOGO[k][0]} ${LOGO[k][0]}"><path fill-rule="evenodd" d="${LOGO[k][1]}"/></svg>`;
+/* every tool around the room. src = has its own live status; off = named, but nothing runs on it yet */
+const TOOLS = [
+  {k: 'instantly', n: 'Instantly', t: 'Sends the emails', src: 'instantly'}, {k: 'linkedin', n: 'LinkedIn', t: 'Connection requests'}, {k: 'gmail', n: 'Gmail', t: 'Alerts and replies'},
+  {k: 'sheets', n: 'Google Sheets', t: 'Owner lists', src: 'list'}, {k: 'bigquery', n: 'BigQuery', t: 'Texas owner records'}, {k: 'maps', n: 'Google Maps', t: 'Business details'},
+  {k: 'claude', n: 'Claude', t: 'Runs the agents'}, {k: 'chatgpt', n: 'ChatGPT', t: 'Reads buyer inquiries'}, {k: 'kimi', n: 'Kimi', t: 'Not connected yet', off: 1},
+  {k: 'n8n', n: 'n8n', t: 'Moves the work along'}, {k: 'supabase', n: 'Supabase', t: 'Stores the CRM', src: 'ghl'}, {k: 'github', n: 'GitHub', t: 'Hosts this room'},
+];
 function hub() {
-  const W = 1000, cx = 500, cy = 135, id = uid(), pos = [[180, 70], [180, 200], [820, 135]];
-  const col = {live: '#ff6a3d', man: C.amber, err: '#ff4d4d', off: C.dim};
-  const nodes = CATALOG.map((x, i) => { const s = srcState(x.k), [nx, ny] = pos[i % 3], left = nx < cx, ex = left ? nx + 95 : nx - 95, c = col[s.c] || C.dim;
-    const d = `M${ex} ${ny} C${(ex + cx) / 2} ${ny} ${(ex + cx) / 2} ${cy} ${left ? cx - 62 : cx + 62} ${cy}`;
-    return `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${s.c === 'off' ? .25 : .5}" stroke-width="1.6" ${s.c === 'off' ? 'stroke-dasharray="3 5"' : ''}/>
-      ${s.c === 'live' || s.c === 'man' ? [0, 1].map(k => `<circle r="${s.c === 'live' ? 3.4 : 2.6}" fill="#fff" filter="url(#${id}g)"><animateMotion dur="${s.c === 'live' ? 2.6 : 5}s" begin="${k * (s.c === 'live' ? 1.3 : 2.5)}s" repeatCount="indefinite" path="${d}"/></circle>`).join('') : ''}
-      <g data-tip="${x.name}<br>${s.t}"><rect x="${nx - 95}" y="${ny - 28}" width="190" height="56" rx="14" fill="rgba(255,255,255,.045)" stroke="${c}" stroke-opacity=".45"/>
-      <circle cx="${nx - 68}" cy="${ny}" r="15" fill="url(#${id}${s.c === 'man' ? 'm' : s.c === 'live' ? 'o' : 'x'})" filter="url(#${id}g)"/>
-      <text x="${nx - 68}" y="${ny + 4}" text-anchor="middle" style="fill:#fff;font-size:10px">${x.logo}</text>
-      <text x="${nx - 44}" y="${ny - 3}" class="nn">${x.name}</text><text x="${nx - 44}" y="${ny + 13}" class="ns" style="fill:${c}">${esc(s.t)}</text></g>` }).join('');
-  const live = CATALOG.filter(x => srcState(x.k).c === 'live').length;
-  return `<svg viewBox="0 0 ${W} 270" preserveAspectRatio="xMidYMid meet"><defs>${glowF(id + 'g', 4)}
-    <radialGradient id="${id}o" cx=".35" cy=".3"><stop offset="0" stop-color="#ffc4a8"/><stop offset=".5" stop-color="#e42b0c"/><stop offset="1" stop-color="#3d0c04"/></radialGradient>
-    <radialGradient id="${id}m" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe0b8"/><stop offset=".5" stop-color="#ff8a3d"/><stop offset="1" stop-color="#3d1d04"/></radialGradient>
-    <radialGradient id="${id}x" cx=".35" cy=".3"><stop offset="0" stop-color="#777"/><stop offset="1" stop-color="#1a1817"/></radialGradient>
-    <radialGradient id="${id}h"><stop offset="0" stop-color="#e42b0c" stop-opacity=".35"/><stop offset="1" stop-color="#e42b0c" stop-opacity="0"/></radialGradient></defs>
-    <circle cx="${cx}" cy="${cy}" r="130" fill="url(#${id}h)"/>
-    ${nodes}
-    <circle cx="${cx}" cy="${cy}" r="78" fill="none" stroke="rgba(255,150,110,.25)" stroke-dasharray="2 7" class="spin"/>
-    <circle cx="${cx}" cy="${cy}" r="66" fill="none" stroke="rgba(255,150,110,.4)" stroke-dasharray="40 14 4 14" class="spin r"/>
-    <circle cx="${cx}" cy="${cy}" r="52" fill="url(#${id}o)" filter="url(#${id}g)"/>
-    <circle cx="${cx}" cy="${cy}" r="52" fill="none" stroke="rgba(255,220,200,.5)"/>
-    <path transform="translate(${cx - 31} ${cy - 16}) scale(.226) translate(-107 -86)" fill="#fff" d="M107 157h65v65h-65zM316 93h65v64h-65zM172 86h14C232 86 258 112 273 131C286 148 296 157 316 157V229H300C255 229 230 203 214 183C201 166 193 157 172 157Z"/>
-    <text x="${cx}" y="${cy + 102}" text-anchor="middle" style="font-size:9.5px;letter-spacing:.1em">${live} OF ${CATALOG.length} SOURCES LIVE · DATA ${ago(D.generated_at).toUpperCase()}</text></svg>`;
+  const card = (x, i) => { const s = x.src && srcState(x.src), c = x.off ? 'off' : s ? s.c : 'use'; return `<div class="tool ${c}" data-i="${i}">${logo(x.k)}<div><b>${x.n}</b><span>${x.t}</span></div>${s && s.c === 'live' ? '<em>Live</em>' : ''}</div>` };
+  return `<svg class="wires" aria-hidden="true"></svg><div class="tside">${TOOLS.slice(0, 6).map(card).join('')}</div>
+    <div class="core">${logo('room')}<b>Newton<br>Control Room</b><span>Data ${ago(D.generated_at)}</span></div><div class="tside">${TOOLS.slice(6).map((x, i) => card(x, i + 6)).join('')}</div>`;
+}
+function wires() {
+  const h = $('.hub'), sv = h && h.querySelector('.wires'); if (!h) return; const R = h.getBoundingClientRect(), C0 = h.querySelector('.core').getBoundingClientRect(), phone = innerWidth <= 900, id = uid();
+  sv.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`); let g = `<defs>${glowF(id, 2.5)}</defs>`;
+  h.querySelectorAll('.tool').forEach((e, i) => { const r = e.getBoundingClientRect(), off = e.classList.contains('off'), up = r.bottom < C0.top + 10, left = r.left < C0.left; let d;
+    const cx = C0.left + C0.width / 2 - R.left, cy = C0.top + C0.height / 2 - R.top, y = r.top + r.height / 2 - R.top;
+    if (phone) { const mid = R.width / 2, x = (r.left < R.left + mid - 4 ? r.right : r.left) - R.left; d = `M${x} ${y}H${mid}V${up ? C0.top - R.top : C0.bottom - R.top}` }
+    else { const x = (left ? r.right : r.left) - R.left, ex = (left ? C0.left : C0.right) - R.left, col = [...e.parentNode.children].indexOf(e) % 2, inner = left ? col === 1 : col === 0;
+      if (inner) d = `M${x} ${y}C${(x + ex) / 2} ${y} ${(x + ex) / 2} ${cy} ${ex} ${cy}`;
+      else { const gy = r.bottom - R.top + 9, sx = r.left + r.width / 2 - R.left, nx = (left ? r.right + r.width + 14 : r.left - r.width - 14) - R.left; d = `M${sx} ${r.bottom - R.top}V${gy - 6}Q${sx} ${gy} ${sx + (left ? 6 : -6)} ${gy}H${nx}C${(nx + ex) / 2} ${gy} ${(nx + ex) / 2} ${cy} ${ex} ${cy}` } }
+    g += `<path d="${d}" fill="none" stroke="${off ? 'rgba(255,255,255,.28)' : '#ff9a6a'}" stroke-opacity="${off ? 1 : .62}" stroke-width="1.1" ${off ? 'stroke-dasharray="3 5"' : ''}/>`;
+    if (!off) g += `<circle r="2.4" fill="#fff" filter="url(#${id})"><animateMotion dur="${3 + i % 4 * .5}s" begin="${-i * .7}s" repeatCount="indefinite" path="${d}"/></circle>` });
+  sv.innerHTML = g;
 }
 
 function pIntegrations() {
   const html = `<div class="g">
-    ${panel({span: 8, cls: 'hubp', title: 'Live connections', sub: 'Every source feeding this room · moving light = data flowing', body: `<div class="hub">${hub()}</div>`})}
-    ${panel({span: 4, cls: 'stepv', title: 'How a source goes live', sub: 'Keys never reach this page: a sync job reads the APIs and publishes aggregates only', body: `<div class="steps"><div><b>Add the key</b><span>API key or token goes into the sync job's secrets. Nothing is stored in the browser.</span></div><div><b>Sync pulls the numbers</b><span>Counts and rates only: no names, emails or deal titles leave the CRM.</span></div><div><b>The page lights up</b><span>Every panel tied to that source switches from “not connected” to live on the next sync.</span></div></div>`})}
+    ${panel({span: 12, cls: 'hubp', title: 'Everything connected', sub: 'Every tool behind this room and what it does here', body: `<div class="hub">${hub()}</div>`})}
     ${CATALOG.map(x => { const api = API.includes(x.k), con = api ? !!D[x.k].connected : true, b = D[x.k] || {};
-      return `<section class="glass intg s4"><div class="ih"><div class="logo ${srcState(x.k).c}">${x.logo}</div><div><h3>${x.name}</h3><p>${x.kind}</p></div>${srcChip(x.k)}</div>
+      return `<section class="glass intg s4"><div class="ih"><div class="lgb">${logo({instantly: 'instantly', ghl: 'room', list: 'sheets'}[x.k])}</div><div><h3>${x.name}</h3><p>${x.kind}</p></div>${srcChip(x.k)}</div>
         <div class="kl">${api ? `Last sync · ${lastSync(x.k)}` : `Updated · ${lastSync(x.k)}`}${b.error ? ` · <span style="color:var(--err)">${esc(b.error.slice(0, 90))}</span>` : ''}</div>
         <div class="ep">${x.ep.map(e => `<span>${esc(e)}</span>`).join('')}</div>
         <div class="kl" style="margin-bottom:9px">What it shows</div>
         <div class="un">${x.un.map(([l, f]) => { let h = false; try { h = !!f(D) } catch (e) {} const st = con && h ? 'on' : !con ? 'wait' : 'miss';
           return `<div class="${st}"><i>${st === 'on' ? '✓' : st === 'miss' ? '!' : '○'}</i><span>${l}${st === 'miss' ? ' <em style="color:var(--dim);font-style:normal">· no data yet</em>' : ''}</span></div>` }).join('')}</div></section>` }).join('')}
+    ${panel({span: 12, cls: 'stepv', title: 'How a source goes live', sub: 'Keys never reach this page: a sync job reads the APIs and publishes aggregates only', body: `<div class="steps"><div><b>Add the key</b><span>API key or token goes into the sync job's secrets. Nothing is stored in the browser.</span></div><div><b>Sync pulls the numbers</b><span>Counts and rates only: no names, emails or deal titles leave the CRM.</span></div><div><b>The page lights up</b><span>Every panel tied to that source switches from “not connected” to live on the next sync.</span></div></div>`})}
   </div>`;
-  return {html, draw: () => {}};
+  return {html, draw: wires};
 }
 
 const ICON = {
@@ -812,25 +826,24 @@ const ICON = {
   activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   pipeline: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
   contacts: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/>',
-  team: '<circle cx="7" cy="8" r="2.6"/><circle cx="17" cy="8" r="2.6"/><circle cx="12" cy="6" r="2.8"/><path d="M2.5 19a4.5 4.5 0 0 1 8-2.8M21.5 19a4.5 4.5 0 0 0-8-2.8M7 20a5 5 0 0 1 10 0"/>',
+  team: '<path d="M12 2.8v3.4"/><circle cx="12" cy="2.6" r=".9"/><rect x="4" y="6.5" width="16" height="12.5" rx="4.5"/><path d="M9 11.4v2.2M15 11.4v2.2M1.8 11.5v3M22.2 11.5v3M9.5 22h5"/>',
   territory: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   integrations: '<path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5"/>',
 };
 const PAGES = [
   {id: 'overview', label: 'Overview', fn: pOverview},
-  {id: 'email', label: 'Email', src: 'instantly', fn: pEmail},
+  {id: 'email', label: 'Outreach', src: 'instantly', fn: pEmail},
   // {id: 'content', label: 'LinkedIn content', src: 'content', fn: pContent},  // hidden until LinkedIn content is connected
   {id: 'pipeline', label: 'Pipeline', fn: () => CRM.page('pipeline')},
   {id: 'contacts', label: 'Contacts', fn: () => CRM.page('contacts')},
-  {id: 'team', label: 'Team', fn: () => CRM.page('team')},
-  {id: 'territory', label: 'Territory', src: 'list', fn: pTerritory},
+  {id: 'team', label: 'Agents', fn: () => CRM.page('team')},
   // {id: 'website', label: 'Website', src: 'website', fn: pWebsite},  // hidden until the site is live
   {id: 'integrations', label: 'Integrations', fn: pIntegrations},
 ];
 
 function route() {
-  const h = location.hash.slice(1), id = {crm: 'pipeline', tasks: 'pipeline', activity: 'pipeline'}[h] || h || 'overview',  // old links (alert emails point to #crm)
+  const h = location.hash.slice(1), id = {crm: 'pipeline', tasks: 'pipeline', activity: 'pipeline', territory: 'overview'}[h] || h || 'overview',  // old links (alert emails point to #crm)
     p = PAGES.find(x => x.id === id) || PAGES[0];
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.id === p.id));
   $('#ptitle').textContent = p.label;
@@ -839,6 +852,7 @@ function route() {
   document.querySelectorAll('#view .glass').forEach((e, i) => e.style.animationDelay = i * 35 + 'ms');
   CUR = r.draw; requestAnimationFrame(() => { try { r.draw() } catch (e) { console.error(e) } });
   $('#view').scrollTop = 0; window.scrollTo(0, 0);
+  if (h === 'territory') setTimeout(() => { const t = $('#terr'); t && t.scrollIntoView() }, 400);  // old links
   document.title = p.label + ' · Newton Control Room';
 }
 
@@ -889,6 +903,6 @@ if (location.hostname === 'localhost') fetch('../data.json').then(r => r.json())
   });
 }).catch(e => { $('#gn').textContent = 'Could not load data · ' + e.message });
 </script>
-<script src="glass.js?v=20270102p"></script>
+<script src="glass.js?v=20270102q"></script>
 </body>
 </html>
