@@ -22,7 +22,7 @@ const TEAM = (() => {
   };
   const TARGET = {reply: .10, book: .03};   // score = 50% answers vs 10% of emails + 50% calls won vs 3% of emails
   const LATER = ['tess', 'milo', 'dex', 'jada', 'ray'];   // planned, not needed now: one line at the bottom, no desk
-  let sb = null, PLAN = [], A = [], S = {}, DESK = {}, EV = [], BOX = {}, evolv = false, sel = null, three = null;
+  let sb = null, PLAN = [], A = [], S = {}, DESK = {}, Q = {}, EV = [], BOX = {}, evolv = false, sel = null, three = null;
 
   const css = `
 #team{display:grid;gap:14px}
@@ -119,14 +119,17 @@ const TEAM = (() => {
   const stat = id => { const e = EV.filter(x => x.agent === id && x.kind === 'sent'), back = e.filter(x => x.replied_at), k = l => back.filter(x => l.includes(x.reply_kind)).length, secs = e.map(x => x.secs).filter(x => x != null);
     return {e, sent: e.length, back: back.length, good: k(GOOD), calls: k(['call']), no: k(NO), later: k(['later']), owners: new Set(e.map(x => x.email || x.who)).size, avg: avgOf(secs), slow: secs.length ? Math.max(...secs) : null,
       in24: p0(secs.filter(x => x <= 86400).length, secs.length), wait: avgOf(back.map(x => (new Date(x.replied_at) - new Date(x.at)) / 1000)), step: i => e.filter(x => x.step === i), held: problems(id).filter(x => x.kind === 'held').length, bad: problems(id).filter(x => x.kind === 'problem').length} };
+  // how many owners each person has now: SCOUT counts pages still to send, the others the owners they follow
+  const load_ = id => Q[id] && id !== 'flash' ? Number(id === 'scout' ? Q[id].queued : Q[id].people) : (DESK[id] || []).length;
+  const when = iso => { const t = new Date(iso); return t <= new Date() ? 'now' : t.toLocaleString('en-US', {timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', minute: '2-digit'}) + ' Texas' };
   // [label, number] for each person. The first 4 are on the card, all of them in the panel
-  const nums = a => { const q = stat(a.id), sp = speed(a.id), desk = (DESK[a.id] || []).length, inside = evolv ? [['Held for us', q.held], ['Problems', q.bad]] : [], woke = i => p0(q.step(i).filter(x => x.replied_at).length, q.step(i).length);
+  const nums = a => { const q = stat(a.id), sp = speed(a.id), desk = load_(a.id), inside = evolv ? [['Held for us', q.held], ['Problems', q.bad]] : [], woke = i => p0(q.step(i).filter(x => x.replied_at).length, q.step(i).length);
     const common = [['Wrote back', q.back], ['Answer rate', p0(q.back, q.sent)], ['Positive answers', q.good], ['Positive rate', p0(q.good, q.sent)], ['Calls won', q.calls], ['Said no', q.no], ['Said later', q.later], ['Owner replies in', long(q.wait)]];
     if (a.id === 'flash') return [['Answered', q.sent], ['Average', mmss(sp.avg)], ['In 3 min', sp.in3 == null ? '—' : sp.in3 + '%'], ['Positive rate', p0(q.good, q.sent)], ['Fastest', mmss(sp.best)], ['Slowest', mmss(sp.slow)], ...common.filter(x => x[0] !== 'Positive rate'), ...inside];
     if (a.id === 'scout') return [['Pages sent', q.sent], ['Positive rate', p0(q.good, q.sent)], ['Calls won', q.calls], ['In 24 hours', q.in24], ['Average time', long(q.avg)], ['Slowest', long(q.slow)], ...common.filter(x => !['Positive rate', 'Calls won'].includes(x[0])), ['To prepare', desk], ...inside];
-    if (a.id === 'argo') return [['Answered', q.sent], ['Turned to yes', q.good], ['Success rate', p0(q.good, q.sent)], ['Calls won', q.calls], ['Average time', long(q.avg)], ['Owners', q.owners], ...common.filter(x => !['Positive answers', 'Positive rate', 'Calls won'].includes(x[0])), ...inside];
-    if (a.id === 'echo') return [['Emails', q.sent], ['Calls won', q.calls], ['Owners', q.owners], ['Answer rate', p0(q.back, q.sent)], ['Calls per owner', p0(new Set(q.e.filter(x => x.reply_kind === 'call').map(x => x.email)).size, q.owners)], ['Emails per owner', q.owners ? (q.sent / q.owners).toFixed(1) : '—'], ['Average time', long(q.avg)], ...common.filter(x => !['Answer rate', 'Calls won'].includes(x[0])), ...inside];
-    if (a.id === 'reva') return [['Follow-ups', q.sent], ['Woken up', q.back], ['Wake-up rate', p0(q.back, q.sent)], ['Calls won', q.calls], ['After 1st', woke(1)], ['After 2nd', woke(2)], ['After 3rd', woke(3)], ['Owners', q.owners], ...common.filter(x => !['Wrote back', 'Answer rate', 'Calls won'].includes(x[0])), ...inside];
+    if (a.id === 'argo') return [['Answered', q.sent], ['Turned to yes', q.good], ['Success rate', p0(q.good, q.sent)], ['Calls won', q.calls], ['Average time', long(q.avg)], ['Owners', q.owners], ...common.filter(x => !['Positive answers', 'Positive rate', 'Calls won'].includes(x[0])), ['Owners now', desk], ...inside];
+    if (a.id === 'echo') return [['Emails', q.sent], ['Calls won', q.calls], ['Owners', q.owners], ['Answer rate', p0(q.back, q.sent)], ['Calls per owner', p0(new Set(q.e.filter(x => x.reply_kind === 'call').map(x => x.email)).size, q.owners)], ['Emails per owner', q.owners ? (q.sent / q.owners).toFixed(1) : '—'], ['Average time', long(q.avg)], ...common.filter(x => !['Answer rate', 'Calls won'].includes(x[0])), ['Owners now', desk], ...inside];
+    if (a.id === 'reva') return [['Follow-ups', q.sent], ['Woken up', q.back], ['Wake-up rate', p0(q.back, q.sent)], ['Calls won', q.calls], ['After 1st', woke(1)], ['After 2nd', woke(2)], ['After 3rd', woke(3)], ['Owners', q.owners], ...common.filter(x => !['Wrote back', 'Answer rate', 'Calls won'].includes(x[0])), ['Owners now', desk], ...inside];
     if (a.id === 'nadia') return [['Notes sent', q.sent], ['On her list', desk], ['Woken up', q.good], ['Calls won', q.calls], ['Wake-up rate', p0(q.good, q.owners)], ...common.filter(x => !['Positive answers', 'Calls won', 'Positive rate'].includes(x[0])), ...inside];
     if (a.id === 'cora') { const so = EV.filter(x => x.kind === 'sorted'), all = EV.filter(x => x.kind === 'sent' && x.replied_at), src = evolv ? so.map(x => x.reason) : all.map(x => x.reply_kind), c = l => src.filter(x => l.includes(x)).length, v = so.map(x => x.secs).filter(x => x != null);
       return [[evolv ? 'Replies sorted' : 'Replies read', src.length], ['Positive', c(GOOD)], ['Calls won', c(['call'])], ['Said no', c(NO)], ['Said later', c(['later'])], ...(evolv ? [['Out of office', c(['away'])], ['Needed us', c(['person'])], ['Average time', long(avgOf(v))], ['Slowest', long(v.length ? Math.max(...v) : null)]] : [])] }
@@ -145,11 +148,18 @@ const TEAM = (() => {
   const status = a => a.active ? '<span class="tm-st on">Working</span>' : '<span class="tm-st">Trained · not switched on</span>';
 
   /* ---------- data ---------- */
+  async function events() {   // the database gives 1,000 rows at a time: read them all, so no number is ever cut
+    const all = [];
+    for (let i = 0; i < 30; i++) { const r = await sb.from('agent_events').select('agent,kind,who,email,at,secs,reason,replied_at,reply_kind,mode,step').order('at', {ascending: false}).order('key').range(i * 1000, i * 1000 + 999);
+      if (r.error) return r; all.push(...r.data); if (r.data.length < 1000) break }
+    return {data: all} }
   async function load() {
     const since14 = new Date(Date.now() - 14 * 864e5).toISOString(), c = 'id,full_name,first_name,last_name,email,company';
     const {data: {session}} = await sb.auth.getSession();
     evolv = session?.user?.email === 'info@evolv.one';   // problems: the database returns them to this login only
     // conversations run by CORA: the database returns them to info@ only
+    const [dk, jb] = await Promise.all([sb.rpc('agent_desk'), evolv ? sb.from('agent_jobs').select('agent,owner,due_at').eq('status', 'queued').order('due_at').limit(1000) : {data: []}]);
+    Q = Object.fromEntries((dk.data || []).map(x => [x.agent, x]));
     const cv = evolv ? (await sb.from('agent_convos').select('owner,who,box,stage,last_in_at').limit(2000)).data || [] : [];
     BOX = {}; cv.forEach(x => { BOX[x.box] = (BOX[x.box] || 0) + 1 });
     const [ag, fu, wt, dl, nu, ns, ev] = await Promise.all([
@@ -159,7 +169,7 @@ const TEAM = (() => {
       sb.from('deals').select(`stage,updated_at,contacts(${c},last_inbound_at,last_outbound_at,tags)`).eq('pipeline', 'seller').is('lost_reason', null),
       sb.from('contacts').select(c).contains('tags', ['nurture']).limit(500),
       sb.from('activities').select(`at,contacts(${c})`).eq('type', 'no_show').gte('at', since14),
-      sb.from('agent_events').select('agent,kind,who,email,at,secs,reason,replied_at,reply_kind,mode,step').order('at', {ascending: false}).limit(1000),
+      events(),
     ]);
     const err = [ag, fu, wt, dl, nu, ns, ev].find(r => r.error);
     if (err) throw new Error(err.error.message);
@@ -186,9 +196,11 @@ const TEAM = (() => {
       jada: at(['Listing Agreement Signed', 'Listing Live']).map(d => ({c: d.contacts, w: d.stage === 'Listing Live' ? 'listing live' : 'signed'})),
       ray: [],
     };
-    for (const id of ['scout', 'echo', 'argo', 'reva', 'nadia']) if (evolv) DESK[id] = cv.filter(x => x.stage === id).map(x => ({c: {id: x.owner, full_name: x.who || x.owner, email: x.owner}, w: 'since ' + ago(x.last_in_at)}));
+    const due = {}; (jb.data || []).forEach(x => { due[x.agent + x.owner] ??= x.due_at });
+    for (const id of ['scout', 'echo', 'argo', 'reva', 'nadia']) DESK[id] = cv.filter(x => x.stage === id && (id !== 'scout' || due[id + x.owner]))
+      .map(x => ({c: {id: x.owner, full_name: x.who || x.owner, email: x.owner}, w: due[id + x.owner] ? 'writes ' + when(due[id + x.owner]) : 'waiting for the owner'}));
   }
-  const nowLine = a => { const d = DESK[a.id] || [];
+  const nowLine = a => { const d = {length: load_(a.id)}, nx = Q[a.id] && Q[a.id].next_at;
     if (a.id === 'ray') return 'Starts when Issac has a business phone line.';
     if (a.id === 'cora') return 'Reads every reply and gives it to the right person.';
     if (a.id === 'noah') return 'Watches everyone. Writes to us when something goes wrong.';
@@ -196,7 +208,7 @@ const TEAM = (() => {
       nadia: one ? 'owner on "not now"' : 'owners on "not now"', tess: one ? 'call to confirm' : 'calls to confirm', milo: one ? 'missed call to rebook' : 'missed calls to rebook',
       dex: one ? 'deal waiting on documents' : 'deals waiting on documents', jada: one ? 'signed owner to thank' : 'signed owners to thank',
       scout: one ? 'estimate to prepare' : 'estimates to prepare', echo: one ? 'owner in conversation' : 'owners in conversation', argo: one ? 'concern to answer' : 'concerns to answer'}[a.id];
-    return d.length ? `${d.length} ${what}${a.active ? '' : ' · on hold until switched on'}` : 'Nothing on the desk right now.' };
+    return d.length ? `${d.length} ${what}${a.active && nx ? ' · next email ' + when(nx) : ''}${a.active ? '' : ' · on hold until switched on'}` : 'Nothing on the desk right now.' };
 
   /* ---------- page ---------- */
   async function render(client, v) {
@@ -255,9 +267,9 @@ const TEAM = (() => {
       <div class="flow"><span>Starts</span><div>${esc(a.trigger)}</div><span>Sends</span><div>${esc(a.cadence || '—')}</div><span>Stops</span><div>${esc(a.stops)}</div></div>
       ${perf(a)}
       ${['cora', 'noah'].includes(a.id) ? '' : `<div class="k">Emails sent · last 30 days</div>${spark}`}
-      ${['cora', 'noah'].includes(a.id) ? '' : `<div class="k">On the desk now · ${d.length}</div>
+      ${['cora', 'noah'].includes(a.id) ? '' : `<div class="k">On the desk now · ${load_(a.id)}</div>
       <div class="desk">${d.length ? d.slice(0, 12).map(x => `<div><span>${esc(cname(x.c))}</span><em>${esc(x.w)}</em></div>`).join('') + (d.length > 12 ? `<p class="none">+ ${d.length - 12} more</p>` : '')
-        : `<p class="none">${a.id === 'ray' ? 'Starts with the phone line.' : 'Nobody right now.'}</p>`}</div>`}`;
+        : `<p class="none">${a.id === 'ray' ? 'Starts with the phone line.' : load_(a.id) ? 'In automatic follow-up.' : 'Nobody right now.'}</p>`}</div>`}`;
   }
 
   /* ---------- 3D office ---------- */
