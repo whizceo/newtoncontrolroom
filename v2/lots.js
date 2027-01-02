@@ -88,7 +88,7 @@ const LOTS = (() => {
     const hud = document.createElement('div'); hud.className = 'lhud'; el.append(hud);
     R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
     const sc = new T.Scene(), BG = 0x0d0604; sc.background = new T.Color(BG); sc.fog = new T.Fog(BG, 90, 190);
-    const P = 14, Q = 17.5, cols = small ? 3 : deals.length > 12 ? 7 : deals.length > 6 ? 5 : Math.max(3, deals.length), rows = Math.ceil(deals.length / cols), W = cols * P, H = rows * Q;
+    const P = 14, Q = small ? 16 : 17.5, cols = small ? Math.min(4, Math.max(2, deals.length)) : deals.length > 12 ? 7 : deals.length > 6 ? 5 : Math.max(3, deals.length), rows = Math.ceil(deals.length / cols), W = cols * P, H = rows * Q;
     const order = [...Array(cols).keys()].sort((a, b) => Math.abs(a - (cols - 1) / 2) - Math.abs(b - (cols - 1) / 2) || a - b);
     const world = new T.Group(); sc.add(world); acc = {}; lines = [];
     const lots = [], halo = glowTex(), signs = [];
@@ -125,7 +125,11 @@ const LOTS = (() => {
 
     /* camera: a = where it is, b = where it goes */
     const cam = new T.PerspectiveCamera(28, 1, 1, 400), A = {p: V(0, 60, 90), t: V(0, 0, 0)}, from = {p: V(), t: V()}, to = {p: V(), t: V()}; let w = 0, h = 0, t0 = -1, dur = 1500, cur = -1, yaw = 0, yawT = 0, hover = null, raf = 0, last = 0, seen = true, born = 0;
-    const home = () => { const asp = w / h, f = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((W + 3) / (2 * f * asp) + H * .42, (H * .72 + 9) / (2 * f)) * (small ? .96 : .94), el_ = small ? .98 : .66; return {p: V(0, Math.sin(el_) * dist, Math.cos(el_) * dist), t: V(0, small ? 0 : 1.5, small ? 1 : .5)} };
+    const home = () => { const asp = w / h, f = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((W + 3) / (2 * f * asp) + H * .42, (H * .72 + 9) / (2 * f)) * (small ? .96 : .94), el_ = small ? .98 : .66; if (small) {  // phone: step back only until every lot is inside the frame
+        const c2 = cam.clone(), v = V(0, 0, 0), t = V(0, 1, -H * .04); let d = 40;
+        for (; d < 260; d += 2) { c2.position.set(0, t.y + Math.sin(el_) * d, t.z + Math.cos(el_) * d); c2.lookAt(t); c2.updateMatrixWorld(); if ([-1, 1].every(a => [[-1, 9], [1, 0]].every(([b, y]) => { v.set(a * (W / 2 - .6), y, b * (H / 2)).project(c2); return Math.abs(v.x) < .98 && Math.abs(v.y) < .96 }))) break }
+        return {p: c2.position.clone(), t} }
+      return {p: V(0, Math.sin(el_) * dist, Math.cos(el_) * dist), t: V(0, 1.5, .5)} };
     const near = l => { const side = small ? 0 : 3.6, s = small ? 1.12 : 1, hh = Math.max(3, l.top * .5); return {p: V(l.x + side - 7 * s, 8.5 * s + hh * .5, l.z + 23 * s), t: V(l.x + side, hh + .1, l.z)} };
     const fly = (g, ms) => { from.p.copy(A.p); from.t.copy(A.t); to.p.copy(g.p); to.t.copy(g.t); t0 = performance.now(); dur = still ? 1 : ms; wake() };
     const hov = l => { hover = l; el.style.cursor = l ? 'pointer' : ''; wake() };
@@ -159,8 +163,8 @@ const LOTS = (() => {
       yaw += (yawT - yaw) * Math.min(1, dt * 7); const sway = still ? 0 : Math.sin(n / 5200) * (cur < 0 ? .018 : .05), a = (cur < 0 ? 0 : yaw) + sway; q.copy(A.p).sub(A.t); const c = Math.cos(a), s = Math.sin(a); cam.position.set(A.t.x + q.x * c + q.z * s, A.p.y, A.t.z - q.x * s + q.z * c); cam.lookAt(A.t); cam.updateMatrixWorld();
       cars.forEach((o, i) => { o.p += o.v * o.s * dt; const L = o.r[2] ? X0 : Z0; if (o.p > L) o.p = -L; if (o.p < -L) o.p = L; cp[i * 3] = o.r[2] ? o.p : o.r[0] + o.s * .5; cp[i * 3 + 1] = .3; cp[i * 3 + 2] = o.r[2] ? o.r[1] + o.s * .5 : o.p }); cg.attributes.position.needsUpdate = true;
       const f = cur >= 0 ? lots[cur] : hover; ring.visible = ringG.visible = !!f; if (f) { ring.position.set(f.x, .26, f.z); ringG.position.set(f.x, .25, f.z) }
-      lots.forEach(l => { q.set(l.x, .3, l.z + 7).project(cam); l.tag.style.transform = `translate(${((q.x + 1) / 2 * w).toFixed(1)}px,${((1 - q.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; l.tag.classList.toggle('hv', l === hover) });
-      R.render(sc, cam); if (!still || t0 >= 0 || Math.abs(yaw - yawT) > .002 || !me.sh) wake();
+      lots.forEach(l => { q.set(l.x, .3, l.z + 6).project(cam); l.tag.style.transform = `translate(${((q.x + 1) / 2 * w).toFixed(1)}px,${((1 - q.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; l.tag.classList.toggle('hv', l === hover) });
+      if (small) { const k = cam.position.length(); sc.fog.near = Math.max(90, k + 40); sc.fog.far = sc.fog.near + 100 } R.render(sc, cam); if (!still || t0 >= 0 || Math.abs(yaw - yawT) > .002 || !me.sh) wake();
     }
     const wake = me.wake = () => { if (!raf && !me.dead) raf = requestAnimationFrame(frame) };
     R.shadowMap.autoUpdate = false; const ro = new ResizeObserver(size); ro.observe(el); const io = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; seen && wake() }); io.observe(el); const vis = () => wake(); document.addEventListener('visibilitychange', vis);
